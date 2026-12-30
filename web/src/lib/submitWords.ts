@@ -1,4 +1,5 @@
-// What Submit a catch says when the fishing window has closed (screens.md SUB-01c), and why the
+// What Submit a catch and the tournament page say when the fishing window has closed (screens.md
+// SUB-01c, EVT-02e), and why the
 // club refused a catch (SUB-02e). The server gives no reason, so the app reads the tournament and
 // the member's entry again and works it out (decisions.md 2026-10-05 "Refusals are explained by
 // reloading"). No DOM: test/submitWords.test.ts runs these, the reload against a real PocketBase.
@@ -11,6 +12,12 @@ import { loadTournament, submitClosed, type LiveTournament } from "./liveTournam
 export function windowClosedNotice(endsAt: Date, nowMs: number): { title: string; message: string } | null {
   if (nowMs <= endsAt.getTime()) return null;
   return { title: `Window closed at ${formatClubTime(endsAt)}`, message: "Any fish caught after that is flagged and doesn't count." };
+}
+
+/** EVT-02e's banner on the tournament page, from the same moment, for a member who can still submit; null before. */
+export function lateSubmitNotice(endsAt: Date, submitDeadline: Date, nowMs: number): { title: string; message: string } | null {
+  const closed = windowClosedNotice(endsAt, nowMs);
+  return closed && { title: closed.title, message: `You can still submit until ${formatClubTime(submitDeadline)}. Fish caught after the window closed don't count.` };
 }
 
 /** "extended by 3 h after an outage", beside the final deadline (Gap 28); null when it wasn't moved. */

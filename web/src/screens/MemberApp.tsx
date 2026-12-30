@@ -264,6 +264,7 @@ export function MemberApp({ user, onUserChange, onSignOut, onSessionEnded }: Pro
         startsAt: ready.startsAt,
         endsAt: ready.submit.endsAt,
         submitDeadline: ready.submit.submitDeadline,
+        deadlineExtMin: ready.deadlineExtMin,
         rules: rulesPanel(ready),
         standing: standingData
           ? ownRow && {

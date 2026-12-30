@@ -1,4 +1,5 @@
-// What Submit a catch says after the fishing window (screens.md SUB-01c), and why the club refused
+// What Submit a catch and the tournament page say after the fishing window (screens.md SUB-01c,
+// EVT-02e), and why the club refused
 // a catch (SUB-02e; decisions.md 2026-10-05 "Refusals are explained by reloading"). The wording is
 // pure; the reload runs against a real PocketBase with the docs/security.md world.
 
@@ -7,7 +8,7 @@ import type { AddressInfo } from "node:net";
 import PocketBase from "pocketbase";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { submitClosed, type EntryState, type LiveTournament, type TournamentStatus } from "../web/src/lib/liveTournament";
-import { REFUSAL_UNEXPLAINED, REFUSAL_UNREAD, explainRefusal, extensionNote, refusalReason, windowClosedNotice } from "../web/src/lib/submitWords";
+import { REFUSAL_UNEXPLAINED, REFUSAL_UNREAD, explainRefusal, extensionNote, lateSubmitNotice, refusalReason, windowClosedNotice } from "../web/src/lib/submitWords";
 import { usePocketBase } from "./harness/pocketbase";
 import { actAs, createFixtureUsers, type FixtureName, type FixtureUsers } from "./harness/users";
 import { seedWorld, type EventKey, type World } from "./harness/world";
@@ -39,6 +40,19 @@ describe("windowClosedNotice (SUB-01c)", () => {
     expect(windowClosedNotice(ENDS, ENDS.getTime() + 1)).toEqual({
       title: "Window closed at Sat, Aug 15, 8:00 PM",
       message: "Any fish caught after that is flagged and doesn't count.",
+    });
+  });
+});
+
+describe("lateSubmitNotice (EVT-02e)", () => {
+  it("says nothing until the window has closed", () => {
+    expect(lateSubmitNotice(ENDS, DEADLINE, ENDS.getTime())).toBeNull();
+  });
+
+  it("gives the closing time, how long submitting stays open, and what a later fish is worth", () => {
+    expect(lateSubmitNotice(ENDS, DEADLINE, LATE)).toEqual({
+      title: "Window closed at Sat, Aug 15, 8:00 PM",
+      message: "You can still submit until Sun, Aug 16, 8:00 PM. Fish caught after the window closed don't count.",
     });
   });
 });
