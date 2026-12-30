@@ -42,6 +42,7 @@ import { preparePhoto } from "../lib/photoPrepare";
 import { unitsOf } from "../lib/profile";
 import { createCatchSender } from "../lib/sendCatch";
 import { serverNowMs } from "../lib/serverClock";
+import { explainRefusal } from "../lib/submitWords";
 import { shownOnAnglerPage } from "../lib/anglerCatches";
 import { newestFirst } from "../lib/myCatches";
 import { useBreakpoint } from "../lib/useBreakpoint";
@@ -782,7 +783,9 @@ export function MemberApp({ user, onUserChange, onSignOut, onSessionEnded }: Pro
         return (
           <SubmitFlow
             tournament={ready.submit}
+            deadlineExtMin={ready.deadlineExtMin}
             sender={sender}
+            explainRefusal={() => explainRefusal(pb, user.id, ready.submit.eventId, serverNowMs)}
             onBack={() => {
               setScreen("tournament");
               void reload();
