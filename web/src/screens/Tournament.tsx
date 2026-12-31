@@ -63,6 +63,18 @@ export function Tournament({ tournament, entry, action, onTab, onMyCatches, onLe
   const late = action.kind === "submit" ? lateSubmitNotice(tournament.endsAt, tournament.submitDeadline, nowMs) : null;
   const extended = extensionNote(tournament.deadlineExtMin);
   const counts = catches ? `${catches.pending} pending · ${catches.rejected} rejected` : "";
+  // Join or Rejoin, drawn twice and shown once: in the bottom bar on a phone, and in the page from
+  // 600 px, where that bar is hidden and the sidebar only has Submit.
+  const enter =
+    action.kind === "join" ? (
+      <Button variant="primary" full loading={action.joining} loadingLabel="Joining…" onClick={action.onJoin}>
+        Join tournament
+      </Button>
+    ) : action.kind === "rejoin" ? (
+      <Button variant="primary" full loading={action.rejoining} loadingLabel="Rejoining…" onClick={action.onRejoin}>
+        Rejoin tournament
+      </Button>
+    ) : null;
   return (
     <div className="screen tab-screen screen-wide">
       <LargeNavBar
@@ -94,6 +106,7 @@ export function Tournament({ tournament, entry, action, onTab, onMyCatches, onLe
               : "You're not on the leaderboard. Your catches are kept, and pending ones are still judged. Rejoin and your verified fish count again."}
           </Banner>
         )}
+        {enter && <div className="tournament-enter">{enter}</div>}
         {entry === "active" && !draft && (
           <section className="card card-selected tournament-standing" aria-labelledby="standing-heading">
             <h2 id="standing-heading" className="t-footnote-strong t-secondary">
@@ -219,20 +232,7 @@ export function Tournament({ tournament, entry, action, onTab, onMyCatches, onLe
             </Button>
           </AccessoryBar>
         )}
-        {action.kind === "rejoin" && (
-          <AccessoryBar>
-            <Button variant="primary" full loading={action.rejoining} loadingLabel="Rejoining…" onClick={action.onRejoin}>
-              Rejoin tournament
-            </Button>
-          </AccessoryBar>
-        )}
-        {action.kind === "join" && (
-          <AccessoryBar>
-            <Button variant="primary" full loading={action.joining} loadingLabel="Joining…" onClick={action.onJoin}>
-              Join tournament
-            </Button>
-          </AccessoryBar>
-        )}
+        {enter && <AccessoryBar>{enter}</AccessoryBar>}
         <MemberTabBar selected="home" onSelect={onTab} />
       </div>
     </div>
