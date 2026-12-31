@@ -12,10 +12,11 @@
 // the Judge tab (JDG-00 to JDG-05) and the organizer's Entries (ORG-08, ORG-09) are S3's; Profile
 // stats are still sample data.
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type ReactElement } from "react";
 import type { RecordModel } from "pocketbase";
 import { pb } from "../lib/pb";
 import { checkSession } from "../lib/auth";
+import { inOrder } from "../lib/inOrder";
 import { loadProfileStats } from "../lib/loadProfileStats";
 import { retrySave, roleLabel, saveProfile } from "../lib/profile";
 import { loadLeaderboard, type LeaderboardData } from "../lib/leaderboard";
@@ -172,6 +173,8 @@ function rulesPanel(tournament: LiveTournament): TournamentView["rules"] {
 
 /** How often coming back to the app re-checks the session (lib/auth.ts checkSession). */
 const SESSION_RECHECK_MS = 10 * 60 * 1000;
+/** How long before a tournament's start, end and deadline an open page reads its dates again. */
+const REREAD_AHEAD_MS = 30_000;
 
 export function MemberApp({ user, onUserChange, onSignOut, onSessionEnded }: Props) {
   const [screen, setScreen] = useState<Screen>("tournament");
@@ -203,40 +206,59 @@ export function MemberApp({ user, onUserChange, onSignOut, onSessionEnded }: Pro
   const [entriesFrom, setEntriesFrom] = useState<"tournament" | "manage">("tournament");
   const organizer = user.role === "organizer";
 
+  /** The open page's own reads of the tournament (refreshTournament). A reload outdates them all. */
+  const [reads] = useState(inOrder);
   const reload = useCallback(async () => {
+    let next: Live;
     try {
       const tournament = await loadTournament(pb, user.id, selectedEventId);
-      setLive(tournament ? { state: "ready", tournament } : { state: "none" });
+      next = tournament ? { state: "ready", tournament } : { state: "none" };
     } catch {
-      setLive({ state: "error" });
+      next = { state: "error" };
     }
-  }, [user.id, selectedEventId]);
+    reads.drop();
+    setLive(next);
+  }, [reads, user.id, selectedEventId]);
 
   useEffect(() => {
     void reload();
   }, [reload]);
 
   const ready = live.state === "ready" ? live.tournament : null;
-  // EVT-02 left open: what it offers (Submit, Join, Rejoin) changes at these moments. The tournament is
-  // read again then, and when the app comes back, in case the organizer moved a date since (Gap 28).
-  // With no answer, or once something else has loaded, what's shown stays.
-  const refreshTournament = useCallback(async () => {
+  // EVT-02: what it offers (Submit, Join, Rejoin) changes as these moments pass, and the organizer can
+  // move them (Gap 28). So the tournament is read again when the page opens, when the app comes back,
+  // at each moment, and a little before it, so a window that was extended isn't called closed first. A
+  // read that fails, or finds nothing new, leaves the page as it is.
+  const refreshTournament = useEffectEvent(async () => {
     if (screen !== "tournament" || live.state !== "ready") return;
+    const turn = reads.start();
     try {
       const tournament = await loadTournament(pb, user.id, live.tournament.submit.eventId);
-      if (tournament) setLive((current) => (current === live ? { state: "ready", tournament } : current));
+      if (!tournament || !reads.use(turn)) return;
+      setLive((current) =>
+        current.state === "ready" && JSON.stringify(current.tournament) === JSON.stringify(tournament) ? current : { state: "ready", tournament },
+      );
     } catch {
       // Kept as it is.
     }
-  }, [screen, live, user.id]);
-  useNowPast([ready?.startsAt, ready?.submit.endsAt, ready?.submit.submitDeadline], () => void refreshTournament());
+  });
+  useNowPast(
+    ready ? [ready.startsAt, ready.submit.endsAt, ready.submit.submitDeadline].flatMap((at) => [new Date(at.getTime() - REREAD_AHEAD_MS), at]) : [],
+    () => void refreshTournament(),
+  );
   useEffect(() => {
+    if (screen !== "tournament") return;
+    void refreshTournament();
     const onVisible = () => {
       if (document.visibilityState === "visible") void refreshTournament();
     };
     document.addEventListener("visibilitychange", onVisible);
-    return () => document.removeEventListener("visibilitychange", onVisible);
-  }, [refreshTournament]);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      // An answer that lands on another screen could take a Submit form away (a withdrawal).
+      reads.drop();
+    };
+  }, [screen, reads]);
   const activeEntryId = ready?.entry.kind === "active" ? ready.entry.id : null;
   const units = unitsOf(user);
   const sender = useMemo(
@@ -419,23 +441,26 @@ export function MemberApp({ user, onUserChange, onSignOut, onSessionEnded }: Pro
     return () => document.removeEventListener("visibilitychange", onVisible);
   }, [onAnglerScreen, anglerEntryId, loadAngler]);
 
+  const loaded = ready !== null;
   useEffect(() => {
     // SubmitFlow, the judge's screens, Entries and the organizer's screens title their own.
     if (SELF_TITLED.includes(screen)) {
       window.scrollTo(0, 0);
       return;
     }
-    const angler = `${anglerRow?.displayName ?? "Angler"} · ${ready ? view.name : "Leaderboard"}`;
+    const angler = `${anglerRow?.displayName ?? "Angler"} · ${loaded ? view.name : "Leaderboard"}`;
     const title =
       screen === "angler" ? angler
       : screen === "anglerCatch" ? `Catch · ${angler}`
-      : screen === "tournament" ? (ready ? view.name : "Tournament")
+      : screen === "tournament" ? (loaded ? view.name : "Tournament")
       : screen === "withdraw" ? "Withdraw"
-      : (MY_CATCH_SCREENS.includes(screen) || screen === "leaderboard") && ready ? `${TITLES[screen as keyof typeof TITLES]} · ${view.name}`
+      : (MY_CATCH_SCREENS.includes(screen) || screen === "leaderboard") && loaded ? `${TITLES[screen as keyof typeof TITLES]} · ${view.name}`
       : TITLES[screen as keyof typeof TITLES];
     document.title = `${title} · Streiff Seas`;
     window.scrollTo(0, 0);
-  }, [screen, anglerRow, ready, view.name]);
+    // The own entry is here so that joining and rejoining show the page from the top. A refresh that
+    // only moves a date must not scroll it.
+  }, [screen, anglerRow, loaded, activeEntryId, view.name]);
 
   /** Every "Submit a catch" button: the form only while submitting is open, else the tournament page says why. */
   // SUB-01e: a Submit that can't open says why in a pop-up, instead of doing nothing visible.

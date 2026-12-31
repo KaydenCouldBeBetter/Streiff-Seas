@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useRef } from "react";
+import { useEffect, useEffectEvent, useReducer } from "react";
 import { serverNowMs } from "./serverClock";
 import { nextMoment, waitPast } from "./waitPast";
 
@@ -8,9 +8,9 @@ import { nextMoment, waitPast } from "./waitPast";
  */
 export function useNowPast(moments: (Date | undefined)[], onPast?: () => void): number {
   const [passed, addPassed] = useReducer((count: number) => count + 1, 0);
-  const latest = useRef(onPast);
-  useEffect(() => {
-    latest.current = onPast;
+  const past = useEffectEvent(() => {
+    addPassed();
+    onPast?.();
   });
   const nowMs = serverNowMs();
   const next = nextMoment(
@@ -19,10 +19,7 @@ export function useNowPast(moments: (Date | undefined)[], onPast?: () => void): 
   );
   useEffect(() => {
     if (next === null) return;
-    const wait = waitPast(next, serverNowMs, () => {
-      addPassed();
-      latest.current?.();
-    });
+    const wait = waitPast(next, serverNowMs, () => past());
     document.addEventListener("visibilitychange", wait.check);
     return () => {
       document.removeEventListener("visibilitychange", wait.check);
