@@ -13,5 +13,7 @@ export function inOrder() {
       used = turn;
       return true;
     },
+    /** True when nothing newer has been used. For a read that failed: it outdates no other answer. */
+    isLatest: (turn: number) => turn > used,
   };
 }

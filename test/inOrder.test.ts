@@ -17,10 +17,11 @@ describe("inOrder", () => {
     expect([reads.use(second), reads.use(first)]).toEqual([true, false]);
   });
 
-  it("still uses the older answer when the newer read failed", () => {
+  it("still uses the older answer when the newer read failed, but not the other way around", () => {
     const reads = inOrder();
-    const first = reads.start();
-    reads.start();
-    expect(reads.use(first)).toBe(true);
+    const [first, second, third] = [reads.start(), reads.start(), reads.start()];
+    expect(reads.isLatest(third)).toBe(true); // it failed, and may say so
+    expect(reads.use(second)).toBe(true); // an answer already on its way still counts
+    expect(reads.isLatest(first)).toBe(false); // an old failure says nothing over a newer answer
   });
 });

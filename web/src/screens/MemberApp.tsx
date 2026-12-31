@@ -213,14 +213,12 @@ export function MemberApp({ user, onUserChange, onSignOut, onSessionEnded }: Pro
   const reload = useCallback(async () => {
     const eventId = chosen.current;
     const turn = reads.start();
-    let next: Live;
     try {
       const tournament = await loadTournament(pb, user.id, eventId);
-      next = tournament ? { state: "ready", tournament } : { state: "none" };
+      if (chosen.current === eventId && reads.use(turn)) setLive(tournament ? { state: "ready", tournament } : { state: "none" });
     } catch {
-      next = { state: "error" };
+      if (chosen.current === eventId && reads.isLatest(turn)) setLive({ state: "error" });
     }
-    if (chosen.current === eventId && reads.use(turn)) setLive(next);
   }, [reads, user.id]);
 
   useEffect(() => {
