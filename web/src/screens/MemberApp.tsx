@@ -206,9 +206,10 @@ export function MemberApp({ user, onUserChange, onSignOut, onSessionEnded }: Pro
   const [entriesFrom, setEntriesFrom] = useState<"tournament" | "manage">("tournament");
   const organizer = user.role === "organizer";
 
-  /** The open page's own reads of the tournament (refreshTournament). A reload outdates them all. */
+  // Every read of the tournament takes a turn, so an older answer never replaces a newer one.
   const [reads] = useState(inOrder);
   const reload = useCallback(async () => {
+    const turn = reads.start();
     let next: Live;
     try {
       const tournament = await loadTournament(pb, user.id, selectedEventId);
@@ -216,8 +217,7 @@ export function MemberApp({ user, onUserChange, onSignOut, onSessionEnded }: Pro
     } catch {
       next = { state: "error" };
     }
-    reads.drop();
-    setLive(next);
+    if (reads.use(turn)) setLive(next);
   }, [reads, user.id, selectedEventId]);
 
   useEffect(() => {
@@ -229,12 +229,18 @@ export function MemberApp({ user, onUserChange, onSignOut, onSessionEnded }: Pro
   // move them (Gap 28). So the tournament is read again when the page opens, when the app comes back,
   // at each moment, and a little before it, so a window that was extended isn't called closed first. A
   // read that fails, or finds nothing new, leaves the page as it is.
+  const visit = useRef(0);
   const refreshTournament = useEffectEvent(async () => {
     if (screen !== "tournament" || live.state !== "ready") return;
+    const shown = live.tournament.submit.eventId;
+    // Another tournament was chosen and is still loading.
+    if (selectedEventId !== null && selectedEventId !== shown) return;
+    const from = visit.current;
     const turn = reads.start();
     try {
-      const tournament = await loadTournament(pb, user.id, live.tournament.submit.eventId);
-      if (!tournament || !reads.use(turn)) return;
+      const tournament = await loadTournament(pb, user.id, shown);
+      // On another screen, this answer could take a Submit form away (a withdrawal).
+      if (!tournament || visit.current !== from || !reads.use(turn)) return;
       setLive((current) =>
         current.state === "ready" && JSON.stringify(current.tournament) === JSON.stringify(tournament) ? current : { state: "ready", tournament },
       );
@@ -255,10 +261,9 @@ export function MemberApp({ user, onUserChange, onSignOut, onSessionEnded }: Pro
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       document.removeEventListener("visibilitychange", onVisible);
-      // An answer that lands on another screen could take a Submit form away (a withdrawal).
-      reads.drop();
+      visit.current += 1;
     };
-  }, [screen, reads]);
+  }, [screen]);
   const activeEntryId = ready?.entry.kind === "active" ? ready.entry.id : null;
   const units = unitsOf(user);
   const sender = useMemo(

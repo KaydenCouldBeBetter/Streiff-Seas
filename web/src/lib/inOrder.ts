@@ -1,6 +1,6 @@
 /**
  * Reads of the same thing can overlap, and their answers can come back out of order. Each read takes
- * a turn when it starts; its answer counts only if no later one has been used and it wasn't dropped.
+ * a turn when it starts, and its answer counts only if no read that started later has been used.
  */
 export function inOrder() {
   let started = 0;
@@ -12,10 +12,6 @@ export function inOrder() {
       if (turn <= used) return false;
       used = turn;
       return true;
-    },
-    /** Every read still out is about something no longer shown. */
-    drop() {
-      used = started;
     },
   };
 }

@@ -1,4 +1,4 @@
-// web/src/lib/inOrder.ts: an open tournament page reads the tournament again (MemberApp), and a slow
+// web/src/lib/inOrder.ts: the app reads the open tournament again and again (MemberApp), and a slow
 // old answer must not undo a newer one.
 
 import { describe, expect, it } from "vitest";
@@ -22,13 +22,5 @@ describe("inOrder", () => {
     const first = reads.start();
     reads.start();
     expect(reads.use(first)).toBe(true);
-  });
-
-  it("ignores every read that was out when it was dropped, and none started later", () => {
-    const reads = inOrder();
-    const [first, second] = [reads.start(), reads.start()];
-    reads.drop();
-    const third = reads.start();
-    expect([reads.use(first), reads.use(second), reads.use(third)]).toEqual([false, false, true]);
   });
 });
