@@ -206,41 +206,47 @@ export function MemberApp({ user, onUserChange, onSignOut, onSessionEnded }: Pro
   const [entriesFrom, setEntriesFrom] = useState<"tournament" | "manage">("tournament");
   const organizer = user.role === "organizer";
 
-  // Every read of the tournament takes a turn, so an older answer never replaces a newer one.
+  // Every read of the tournament takes a turn, so an older answer never replaces a newer one, and one
+  // about a tournament that isn't chosen any more is dropped (a Join that ends after another was opened).
   const [reads] = useState(inOrder);
+  const chosen = useRef(selectedEventId);
   const reload = useCallback(async () => {
+    const eventId = chosen.current;
     const turn = reads.start();
     let next: Live;
     try {
-      const tournament = await loadTournament(pb, user.id, selectedEventId);
+      const tournament = await loadTournament(pb, user.id, eventId);
       next = tournament ? { state: "ready", tournament } : { state: "none" };
     } catch {
       next = { state: "error" };
     }
-    if (reads.use(turn)) setLive(next);
-  }, [reads, user.id, selectedEventId]);
+    if (chosen.current === eventId && reads.use(turn)) setLive(next);
+  }, [reads, user.id]);
 
   useEffect(() => {
+    chosen.current = selectedEventId;
     void reload();
-  }, [reload]);
+  }, [reload, selectedEventId]);
 
   const ready = live.state === "ready" ? live.tournament : null;
-  // EVT-02: what it offers (Submit, Join, Rejoin) changes as these moments pass, and the organizer can
-  // move them (Gap 28). So the tournament is read again when the page opens, when the app comes back,
-  // at each moment, and a little before it, so a window that was extended isn't called closed first. A
-  // read that fails, or finds nothing new, leaves the page as it is.
+  // What EVT-02 offers (Submit, Join, Rejoin) and SUB-01c's warning change as these moments pass, and
+  // the organizer can move them (Gap 28). So on both screens the tournament is read again when the
+  // screen opens, when the app comes back, at each moment, and a little before it, so a window that was
+  // extended isn't called closed first. A read that fails, or finds nothing new, changes nothing.
+  const followsDates = screen === "tournament" || screen === "submit";
   const visit = useRef(0);
   const refreshTournament = useEffectEvent(async () => {
-    if (screen !== "tournament" || live.state !== "ready") return;
-    const shown = live.tournament.submit.eventId;
+    if (!followsDates || live.state !== "ready") return;
+    const { submit, entry } = live.tournament;
     // Another tournament was chosen and is still loading.
-    if (selectedEventId !== null && selectedEventId !== shown) return;
+    if (selectedEventId !== null && selectedEventId !== submit.eventId) return;
     const from = visit.current;
     const turn = reads.start();
     try {
-      const tournament = await loadTournament(pb, user.id, shown);
-      // On another screen, this answer could take a Submit form away (a withdrawal).
-      if (!tournament || visit.current !== from || !reads.use(turn)) return;
+      const read = await loadTournament(pb, user.id, submit.eventId);
+      if (!read || visit.current !== from || !reads.use(turn)) return;
+      // A withdrawal doesn't take an open Submit form away: sending it says so (SUB-02e).
+      const tournament = screen === "submit" ? { ...read, entry } : read;
       setLive((current) =>
         current.state === "ready" && JSON.stringify(current.tournament) === JSON.stringify(tournament) ? current : { state: "ready", tournament },
       );
@@ -253,7 +259,7 @@ export function MemberApp({ user, onUserChange, onSignOut, onSessionEnded }: Pro
     () => void refreshTournament(),
   );
   useEffect(() => {
-    if (screen !== "tournament") return;
+    if (!followsDates) return;
     void refreshTournament();
     const onVisible = () => {
       if (document.visibilityState === "visible") void refreshTournament();
@@ -263,12 +269,13 @@ export function MemberApp({ user, onUserChange, onSignOut, onSessionEnded }: Pro
       document.removeEventListener("visibilitychange", onVisible);
       visit.current += 1;
     };
-  }, [screen]);
+  }, [screen, followsDates]);
   const activeEntryId = ready?.entry.kind === "active" ? ready.entry.id : null;
   const units = unitsOf(user);
+  const eventMetric = ready?.submit.metric;
   const sender = useMemo(
-    () => (ready && activeEntryId ? createCatchSender({ pb, entryId: activeEntryId, metric: ready.submit.metric, units, prepare: preparePhoto }) : null),
-    [ready, activeEntryId, units],
+    () => (eventMetric && activeEntryId ? createCatchSender({ pb, entryId: activeEntryId, metric: eventMetric, units, prepare: preparePhoto }) : null),
+    [eventMetric, activeEntryId, units],
   );
   const eventId = ready?.submit.eventId ?? null;
 
