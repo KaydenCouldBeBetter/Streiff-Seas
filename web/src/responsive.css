@@ -23,6 +23,11 @@
   }
 }
 
+/* Join or Rejoin in the page: shown by the same query that hides the bottom bar with a phone's. */
+.tournament-enter {
+  display: none;
+}
+
 /* ---- Compact: no shell chrome, the page is index.css as it was ------------------------------ */
 
 @media (max-width: 37.4375em) {
@@ -31,8 +36,7 @@
     display: contents;
   }
   .side-nav,
-  .skip-link,
-  .tournament-enter {
+  .skip-link {
     display: none;
   }
 }
@@ -60,9 +64,12 @@
   }
 
   /* A phone's tab bar and pinned Submit are replaced by the rail and sidebar. The rail has no Join
-     or Rejoin, so the tournament page has its own (.tournament-enter, hidden on a phone). */
+     or Rejoin, so the tournament page has its own (.tournament-enter). */
   .shell .tab-screen-bottom {
     display: none;
+  }
+  .tournament-enter {
+    display: block;
   }
   .tournament-enter .button {
     width: auto;

@@ -69,16 +69,16 @@ describe("Join and Rejoin on the tournament page", () => {
     for (const { page, bar } of [active, removed]) expect(page + bar).not.toMatch(/tournament-enter|(Join|Rejoin) tournament/);
   });
 
-  it("shows one of the two: the page's button is hidden under 600 px, the bar from 600 px", () => {
+  it("shows one of the two at any width: one query hides the bar and shows the page's button", () => {
     const css = readFileSync(join(import.meta.dirname, "../web/src/responsive.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
-    /** The selectors of every display: none rule inside the blocks of one media query. */
-    const hiddenIn = (query: string) =>
-      css
-        .split("@media ")
-        .filter((block) => block.startsWith(query))
-        .flatMap((block) => [...block.matchAll(/([^{}]+)\{[^{}]*display: none/g)].flatMap((rule) => (rule[1] ?? "").split(",").map((selector) => selector.trim())));
-    expect(hiddenIn("(max-width: 37.4375em)")).toContain(".tournament-enter");
-    expect(hiddenIn("(min-width: 37.5em)")).toContain(".shell .tab-screen-bottom");
-    expect(css.match(/\.tournament-enter\s*[,{]/g)).toHaveLength(1);
+    // A media query's block ends at the first closing brace in the first column.
+    const media = /^@media ([^{]+) \{\n([\s\S]*?)^\}/gm;
+    const always = css.replace(media, "");
+    const swap = [...css.matchAll(media)].filter((block) => block[2]?.includes(".shell .tab-screen-bottom {\n    display: none;"));
+
+    expect(swap.map((block) => block[1])).toEqual(["(min-width: 37.5em)"]);
+    expect(swap[0]?.[2]).toContain(".tournament-enter {\n    display: block;");
+    expect(always).toContain(".tournament-enter {\n  display: none;");
+    expect(css.match(/\.tournament-enter \{\s*display/g)).toHaveLength(2);
   });
 });
