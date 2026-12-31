@@ -31,7 +31,8 @@
     display: contents;
   }
   .side-nav,
-  .skip-link {
+  .skip-link,
+  .tournament-enter {
     display: none;
   }
 }
@@ -58,9 +59,14 @@
     align-items: start;
   }
 
-  /* A phone's tab bar and pinned Submit are replaced by the rail and sidebar. */
+  /* A phone's tab bar and pinned Submit are replaced by the rail and sidebar. The rail has no Join
+     or Rejoin, so the tournament page has its own (.tournament-enter, hidden on a phone). */
   .shell .tab-screen-bottom {
     display: none;
+  }
+  .tournament-enter .button {
+    width: auto;
+    min-width: 16rem;
   }
 
   .skip-link {
@@ -400,6 +406,14 @@
     display: flex;
     flex-direction: column;
     gap: var(--cf-spacing-md);
+  }
+  /* Join or Rejoin stays next to its banner and the links: a last, empty row takes the height the
+     facts panel has left over. */
+  .tournament-grid:where(:has(> .tournament-enter)) {
+    grid-template-rows: repeat(4, auto) 1fr;
+  }
+  .tournament-grid:where(:has(> .tournament-enter)) > .tournament-facts {
+    grid-row: 1 / span 5;
   }
   .tournament-standing-action {
     padding-top: var(--cf-spacing-sm);

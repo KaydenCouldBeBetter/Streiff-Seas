@@ -4,6 +4,7 @@
 // rules opens RULES-01a with this tournament's section.
 // The bottom action depends on the viewer's entry (`action`):
 // Submit a catch (EVT-02d → SUB-01), Join (EVT-02a), or why neither is open (EVT-02h, 02j).
+// From 600 px the bottom bar is hidden: the sidebar has Submit, and Join and Rejoin sit in the page.
 
 import type { TournamentView } from "../lib/sampleTournament";
 import { formatClubTime, placeLabel } from "../lib/format";
@@ -57,6 +58,17 @@ export function Tournament({ tournament, entry, action, onTab, onMyCatches, onLe
   const draft = tournament.status === "draft";
   const place = standing && standing !== "unavailable" ? placeLabel(standing.place, standing.tied) : null;
   const counts = catches ? `${catches.pending} pending · ${catches.rejected} rejected` : "";
+  // Join or Rejoin, drawn twice and shown once: in the bottom bar on a phone, in the page from 600 px.
+  const enter =
+    action.kind === "join" ? (
+      <Button variant="primary" full loading={action.joining} loadingLabel="Joining…" onClick={action.onJoin}>
+        Join tournament
+      </Button>
+    ) : action.kind === "rejoin" ? (
+      <Button variant="primary" full loading={action.rejoining} loadingLabel="Rejoining…" onClick={action.onRejoin}>
+        Rejoin tournament
+      </Button>
+    ) : null;
   return (
     <div className="screen tab-screen screen-wide">
       <LargeNavBar
@@ -83,6 +95,7 @@ export function Tournament({ tournament, entry, action, onTab, onMyCatches, onLe
               : "You're not on the leaderboard. Your catches are kept, and pending ones are still judged. Rejoin and your verified fish count again."}
           </Banner>
         )}
+        {enter && <div className="tournament-enter">{enter}</div>}
         {entry === "active" && !draft && (
           <section className="card card-selected tournament-standing" aria-labelledby="standing-heading">
             <h2 id="standing-heading" className="t-footnote-strong t-secondary">
@@ -205,20 +218,7 @@ export function Tournament({ tournament, entry, action, onTab, onMyCatches, onLe
             </Button>
           </AccessoryBar>
         )}
-        {action.kind === "rejoin" && (
-          <AccessoryBar>
-            <Button variant="primary" full loading={action.rejoining} loadingLabel="Rejoining…" onClick={action.onRejoin}>
-              Rejoin tournament
-            </Button>
-          </AccessoryBar>
-        )}
-        {action.kind === "join" && (
-          <AccessoryBar>
-            <Button variant="primary" full loading={action.joining} loadingLabel="Joining…" onClick={action.onJoin}>
-              Join tournament
-            </Button>
-          </AccessoryBar>
-        )}
+        {enter && <AccessoryBar>{enter}</AccessoryBar>}
         <MemberTabBar selected="home" onSelect={onTab} />
       </div>
     </div>
