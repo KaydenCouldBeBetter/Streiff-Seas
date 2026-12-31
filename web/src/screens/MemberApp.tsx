@@ -217,8 +217,26 @@ export function MemberApp({ user, onUserChange, onSignOut, onSessionEnded }: Pro
   }, [reload]);
 
   const ready = live.state === "ready" ? live.tournament : null;
-  // What the tournament offers (Submit, Join, Rejoin) changes at these moments, with the page left open.
-  useNowPast(ready?.startsAt, ready?.submit.submitDeadline);
+  // EVT-02 left open: what it offers (Submit, Join, Rejoin) changes at these moments. The tournament is
+  // read again then, and when the app comes back, in case the organizer moved a date since (Gap 28).
+  // With no answer, or once something else has loaded, what's shown stays.
+  const refreshTournament = useCallback(async () => {
+    if (screen !== "tournament" || live.state !== "ready") return;
+    try {
+      const tournament = await loadTournament(pb, user.id, live.tournament.submit.eventId);
+      if (tournament) setLive((current) => (current === live ? { state: "ready", tournament } : current));
+    } catch {
+      // Kept as it is.
+    }
+  }, [screen, live, user.id]);
+  useNowPast([ready?.startsAt, ready?.submit.endsAt, ready?.submit.submitDeadline], () => void refreshTournament());
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void refreshTournament();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [refreshTournament]);
   const activeEntryId = ready?.entry.kind === "active" ? ready.entry.id : null;
   const units = unitsOf(user);
   const sender = useMemo(

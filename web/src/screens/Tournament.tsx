@@ -58,7 +58,7 @@ export function Tournament({ tournament, entry, action, onTab, onMyCatches, onLe
   // On a draft only the facts, Manage and Entries show (Figma EVT-02m note): nobody can join yet.
   const draft = tournament.status === "draft";
   const place = standing && standing !== "unavailable" ? placeLabel(standing.place, standing.tied) : null;
-  const nowMs = useNowPast(tournament.endsAt, tournament.submitDeadline);
+  const nowMs = useNowPast([tournament.endsAt, tournament.submitDeadline]);
   const windowClosed = windowClosedNotice(tournament.endsAt, nowMs) !== null;
   const late = action.kind === "submit" ? lateSubmitNotice(tournament.endsAt, tournament.submitDeadline, nowMs) : null;
   const extended = extensionNote(tournament.deadlineExtMin);
