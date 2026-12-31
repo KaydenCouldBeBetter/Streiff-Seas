@@ -151,7 +151,8 @@ export function SubmitCatch({ tournament, deadlineExtMin, makePreview, onSend, o
     </>
   );
 
-  const closed = windowClosedNotice(tournament.endsAt, useNowPast(tournament.endsAt));
+  const nowMs = useNowPast(tournament.endsAt);
+  const closed = windowClosedNotice(tournament.endsAt, nowMs);
   const extended = extensionNote(deadlineExtMin);
   const dates = (
     <>

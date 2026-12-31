@@ -1,6 +1,5 @@
 // What Submit a catch and the tournament page say after the fishing window (screens.md SUB-01c,
-// EVT-02e), and why the club refused
-// a catch (SUB-02e; decisions.md 2026-10-05 "Refusals are explained by reloading"). The wording is
+// EVT-02e), and why the club refused a catch (SUB-02e; decisions.md 2026-10-05 "Refusals are explained by reloading"). The wording is
 // pure; the reload runs against a real PocketBase with the docs/security.md world.
 
 import { createServer, type Server } from "node:http";
@@ -49,6 +48,11 @@ describe("lateSubmitNotice (EVT-02e)", () => {
     expect(lateSubmitNotice(ENDS, DEADLINE, ENDS.getTime())).toBeNull();
   });
 
+  it("goes at the deadline: up to and including it a catch is taken, after it none is", () => {
+    expect(lateSubmitNotice(ENDS, DEADLINE, DEADLINE.getTime())).not.toBeNull();
+    expect(lateSubmitNotice(ENDS, DEADLINE, DEADLINE.getTime() + 1)).toBeNull();
+  });
+
   it("gives the closing time, how long submitting stays open, and what a later fish is worth", () => {
     expect(lateSubmitNotice(ENDS, DEADLINE, LATE)).toEqual({
       title: "Window closed at Sat, Aug 15, 8:00 PM",
@@ -74,6 +78,7 @@ describe("refusalReason (SUB-02e)", () => {
     ["the tournament closed", tournament("closed"), LATE, /^Summer Bass is closed and takes no more catches/],
     ["the tournament is final", tournament("final"), LATE, /^Summer Bass is final/],
     ["they withdrew", tournament("live", { kind: "withdrawn", id: "en", bySelf: true, reason: "" }), LATE, /^You withdrew from Summer Bass/],
+    ["the deadline passed, once they can't rejoin", tournament("live", { kind: "withdrawn", id: "en", bySelf: true, reason: "" }), DEADLINE.getTime() + 1, /^The submit deadline for Summer Bass passed/],
     ["an organizer withdrew them", tournament("live", { kind: "withdrawn", id: "en", bySelf: false, reason: "" }), LATE, /^An organizer withdrew your entry/],
   ];
 

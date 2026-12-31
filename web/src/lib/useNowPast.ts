@@ -1,18 +1,23 @@
-import { useEffect, useState } from "react";
+import { useEffect, useReducer } from "react";
 import { serverNowMs } from "./serverClock";
+import { nextMoment, waitPast } from "./waitPast";
 
-/** The longest wait setTimeout can hold (about 24 days). Past it, a timer fires at once. */
-const MAX_TIMEOUT_MS = 2 ** 31 - 1;
-
-/** The server's time when the screen opened, read again the moment `at` passes, so the screen changes by itself. */
-export function useNowPast(at: Date): number {
-  const [nowMs, setNowMs] = useState(() => serverNowMs());
-  const atMs = at.getTime();
+/** The server's time now, and a new render as each of these moments passes, so the screen changes by itself. */
+export function useNowPast(...moments: (Date | undefined)[]): number {
+  const [passed, addPassed] = useReducer((count: number) => count + 1, 0);
+  const nowMs = serverNowMs();
+  const next = nextMoment(
+    moments.flatMap((at) => (at ? [at.getTime()] : [])),
+    nowMs,
+  );
   useEffect(() => {
-    const wait = atMs - serverNowMs() + 1;
-    if (nowMs > atMs || wait > MAX_TIMEOUT_MS) return;
-    const timer = setTimeout(() => setNowMs(Math.max(serverNowMs(), atMs + 1)), Math.max(0, wait));
-    return () => clearTimeout(timer);
-  }, [atMs, nowMs]);
+    if (next === null) return;
+    const wait = waitPast(next, serverNowMs, addPassed);
+    document.addEventListener("visibilitychange", wait.check);
+    return () => {
+      document.removeEventListener("visibilitychange", wait.check);
+      wait.stop();
+    };
+  }, [next, passed]);
   return nowMs;
 }

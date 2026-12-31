@@ -64,6 +64,17 @@ describe("submitClosed", () => {
     expect(removed?.message).not.toContain("Rejoin");
   });
 
+  it("gives the deadline, not Join or Rejoin, once joining has closed too", () => {
+    const after = DEADLINE.getTime() + 1;
+    for (const entry of [{ kind: "none" }, { kind: "withdrawn", id: "en", bySelf: true, reason: "" }] as const) {
+      const closed = submitClosed("ready", tournament("live", entry), after);
+      expect(closed).toMatchObject({ title: "Submitting has closed", next: "tournament" });
+      expect(closed?.message).not.toMatch(/join/i);
+      expect(submitClosed("ready", tournament("live", entry), DEADLINE.getTime())?.message).toMatch(/join/i);
+    }
+    expect(submitClosed("ready", tournament("live", { kind: "withdrawn", id: "en", bySelf: false, reason: "" }), after)).toMatchObject({ title: "Your entry was withdrawn" });
+  });
+
   it("gives the start time before the tournament starts", () => {
     const closed = submitClosed("ready", tournament("live"), STARTS.getTime() - 60_000);
     expect(closed).toMatchObject({ title: "Not open yet", next: "tournament" });

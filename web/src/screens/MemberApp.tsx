@@ -46,6 +46,7 @@ import { explainRefusal } from "../lib/submitWords";
 import { shownOnAnglerPage } from "../lib/anglerCatches";
 import { newestFirst } from "../lib/myCatches";
 import { useBreakpoint } from "../lib/useBreakpoint";
+import { useNowPast } from "../lib/useNowPast";
 import { AppShell } from "../components/shell";
 import { OFFLINE_ICONS, usePreloadedIcons } from "../components/ui";
 import { AnglerCatch, AnglerCatchBody } from "./AnglerCatch";
@@ -216,6 +217,8 @@ export function MemberApp({ user, onUserChange, onSignOut, onSessionEnded }: Pro
   }, [reload]);
 
   const ready = live.state === "ready" ? live.tournament : null;
+  // What the tournament offers (Submit, Join, Rejoin) changes at these moments, with the page left open.
+  useNowPast(ready?.startsAt, ready?.submit.submitDeadline);
   const activeEntryId = ready?.entry.kind === "active" ? ready.entry.id : null;
   const units = unitsOf(user);
   const sender = useMemo(

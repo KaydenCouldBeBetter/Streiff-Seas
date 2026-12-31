@@ -1,6 +1,5 @@
 // What Submit a catch and the tournament page say when the fishing window has closed (screens.md
-// SUB-01c, EVT-02e), and why the
-// club refused a catch (SUB-02e). The server gives no reason, so the app reads the tournament and
+// SUB-01c, EVT-02e), and why the club refused a catch (SUB-02e). The server gives no reason, so the app reads the tournament and
 // the member's entry again and works it out (decisions.md 2026-10-05 "Refusals are explained by
 // reloading"). No DOM: test/submitWords.test.ts runs these, the reload against a real PocketBase.
 
@@ -8,15 +7,15 @@ import type PocketBase from "pocketbase";
 import { formatClubTime } from "./format";
 import { loadTournament, submitClosed, type LiveTournament } from "./liveTournament";
 
-/** SUB-01c's banner once `ends_at` has passed, the same moment the server starts flagging (`after_window`); null before. */
+/** SUB-01c's banner once `ends_at` has passed: a fish caught after it is flagged (`after_window`); null before. */
 export function windowClosedNotice(endsAt: Date, nowMs: number): { title: string; message: string } | null {
   if (nowMs <= endsAt.getTime()) return null;
   return { title: `Window closed at ${formatClubTime(endsAt)}`, message: "Any fish caught after that is flagged and doesn't count." };
 }
 
-/** EVT-02e's banner on the tournament page, from the same moment, for a member who can still submit; null before. */
+/** EVT-02e's banner on the tournament page, for a member who can still submit: from the same moment to the deadline; null outside that. */
 export function lateSubmitNotice(endsAt: Date, submitDeadline: Date, nowMs: number): { title: string; message: string } | null {
-  const closed = windowClosedNotice(endsAt, nowMs);
+  const closed = nowMs <= submitDeadline.getTime() ? windowClosedNotice(endsAt, nowMs) : null;
   return closed && { title: closed.title, message: `You can still submit until ${formatClubTime(submitDeadline)}. Fish caught after the window closed don't count.` };
 }
 
