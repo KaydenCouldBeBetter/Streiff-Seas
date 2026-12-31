@@ -1320,6 +1320,10 @@ dd {
   border-color: var(--cf-color-border-neutral);
   background: var(--cf-color-bg-disabled);
 }
+/* Switched on and locked: the on-primary knob would vanish on the disabled track. */
+.switch-row:disabled .switch-knob {
+  background: var(--cf-color-border-neutral);
+}
 @media (prefers-reduced-motion: no-preference) {
   .switch-track,
   .switch-knob {
@@ -2030,6 +2034,11 @@ dd {
 }
 .plot-hit[aria-pressed="true"] {
   box-shadow: inset 0 0 0 2px var(--cf-color-bg-primary);
+}
+.plot-hit[aria-pressed="true"]:focus-visible {
+  box-shadow:
+    inset 0 0 0 2px var(--cf-color-bg-primary),
+    var(--cf-focus-ring);
 }
 .plot-bars {
   display: flex;

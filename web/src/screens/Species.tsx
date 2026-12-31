@@ -25,6 +25,7 @@ export function Species({ backLabel, onBack }: Props) {
   const [problem, setProblem] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [added, setAdded] = useState<{ id: string; name: string } | null>(null);
+  const empty = name.trim() === "";
 
   const read = useCallback(async () => {
     try {
@@ -109,7 +110,16 @@ export function Species({ backLabel, onBack }: Props) {
             }}
           >
             <TextField id="new-species" label="New species" help="For example: Walleye" error={error} value={name} autoComplete="off" onValueChange={setName} />
-            <Button variant="primary" type="submit" full icon="/icons/plus-on-primary.svg" loading={sending} loadingLabel="Adding…" disabled={name.trim() === ""}>
+            <Button
+              variant="primary"
+              type="submit"
+              full
+              // The on-primary plus would vanish on the disabled button's gray.
+              icon={empty ? "/icons/plus-secondary-22.svg" : "/icons/plus-on-primary.svg"}
+              loading={sending}
+              loadingLabel="Adding…"
+              disabled={empty}
+            >
               Add species
             </Button>
           </form>
