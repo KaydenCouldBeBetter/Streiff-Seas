@@ -4,7 +4,6 @@
 // rules opens RULES-01a with this tournament's section.
 // The bottom action depends on the viewer's entry (`action`):
 // Submit a catch (EVT-02d → SUB-01), Join (EVT-02a), or why neither is open (EVT-02h, 02j).
-// From 600 px the bottom bar is hidden: the sidebar has Submit, and Join and Rejoin sit in the page.
 
 import type { TournamentView } from "../lib/sampleTournament";
 import { formatClubTime, placeLabel } from "../lib/format";
@@ -58,7 +57,8 @@ export function Tournament({ tournament, entry, action, onTab, onMyCatches, onLe
   const draft = tournament.status === "draft";
   const place = standing && standing !== "unavailable" ? placeLabel(standing.place, standing.tied) : null;
   const counts = catches ? `${catches.pending} pending · ${catches.rejected} rejected` : "";
-  // Join or Rejoin, drawn twice and shown once: in the bottom bar on a phone, in the page from 600 px.
+  // Join or Rejoin, drawn twice and shown once: in the bottom bar on a phone, and in the page from
+  // 600 px, where that bar is hidden and the sidebar only has Submit.
   const enter =
     action.kind === "join" ? (
       <Button variant="primary" full loading={action.joining} loadingLabel="Joining…" onClick={action.onJoin}>
