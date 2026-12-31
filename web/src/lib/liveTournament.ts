@@ -112,13 +112,16 @@ export function submitClosed(live: "loading" | "none" | "error" | "ready", tourn
       break;
   }
   const entry = tournament.entry;
-  if (entry.kind === "none") return { title: "Join first", message: `Join ${name} to submit catches to it.`, next: "tournament" };
-  if (entry.kind === "withdrawn") {
-    return entry.bySelf
-      ? { title: "You've withdrawn", message: `You withdrew from ${name}. Rejoin it to submit catches.`, next: "tournament" }
-      : { title: "Your entry was withdrawn", message: `An organizer withdrew your entry from ${name}, so it takes no catches from you. Ask them if that's a mistake.`, next: "tournament" };
+  const phase = livePhase(tournament, nowMs);
+  if (entry.kind === "withdrawn" && !entry.bySelf) {
+    return { title: "Your entry was withdrawn", message: `An organizer withdrew your entry from ${name}, so it takes no catches from you. Ask them if that's a mistake.`, next: "tournament" };
   }
-  if (livePhase(tournament, nowMs) === "pre") {
+  // Joining and rejoining close with submitting, so after the deadline the deadline is the reason.
+  if (phase !== "over") {
+    if (entry.kind === "none") return { title: "Join first", message: `Join ${name} to submit catches to it.`, next: "tournament" };
+    if (entry.kind === "withdrawn") return { title: "You've withdrawn", message: `You withdrew from ${name}. Rejoin it to submit catches.`, next: "tournament" };
+  }
+  if (phase === "pre") {
     return { title: "Not open yet", message: `Submitting opens when ${name} starts, ${formatClubTime(tournament.startsAt)}.`, next: "tournament" };
   }
   return { title: "Submitting has closed", message: `The submit deadline for ${name} passed ${formatClubTime(tournament.submit.submitDeadline)}.`, next: "tournament" };

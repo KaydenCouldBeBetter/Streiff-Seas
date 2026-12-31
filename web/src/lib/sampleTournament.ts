@@ -13,6 +13,8 @@ export interface TournamentView {
   startsAt: Date;
   endsAt: Date;
   submitDeadline: Date;
+  /** `deadline_ext_min`: the deadline says so when an outage moved it (Gap 28). */
+  deadlineExtMin?: number;
   /**
    * The fixed facts of the "Dates and rules" panel on a wide window (Figma 220:951). The code word
    * is only said to be on or off. The Figma frame's judge rows are left out: members can't read

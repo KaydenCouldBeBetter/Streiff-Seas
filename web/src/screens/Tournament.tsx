@@ -3,10 +3,12 @@
 // from the leaderboard's read (lib/leaderboard.ts), refreshed on open and on focus (Gap 25). Club
 // rules opens RULES-01a with this tournament's section.
 // The bottom action depends on the viewer's entry (`action`):
-// Submit a catch (EVT-02d → SUB-01), Join (EVT-02a), or why neither is open (EVT-02h, 02j).
+// Submit a catch (EVT-02d → SUB-01; after the window, EVT-02e, with a banner saying so), Join (EVT-02a), or why neither is open (EVT-02h, 02j).
 
 import type { TournamentView } from "../lib/sampleTournament";
 import { formatClubTime, placeLabel } from "../lib/format";
+import { extensionNote, lateSubmitNotice, windowClosedNotice } from "../lib/submitWords";
+import { useNowPast } from "../lib/useNowPast";
 import { AccessoryBar, Banner, Button, EmptyState, EventStatus, LargeNavBar, ListLink } from "../components/ui";
 import type { MemberTab } from "./memberTabs";
 import { MemberTabBar } from "./MemberTabBar";
@@ -56,6 +58,10 @@ export function Tournament({ tournament, entry, action, onTab, onMyCatches, onLe
   // On a draft only the facts, Manage and Entries show (Figma EVT-02m note): nobody can join yet.
   const draft = tournament.status === "draft";
   const place = standing && standing !== "unavailable" ? placeLabel(standing.place, standing.tied) : null;
+  const nowMs = useNowPast([tournament.endsAt, tournament.submitDeadline]);
+  const windowClosed = windowClosedNotice(tournament.endsAt, nowMs) !== null;
+  const late = action.kind === "submit" ? lateSubmitNotice(tournament.endsAt, tournament.submitDeadline, nowMs) : null;
+  const extended = extensionNote(tournament.deadlineExtMin);
   const counts = catches ? `${catches.pending} pending · ${catches.rejected} rejected` : "";
   return (
     <div className="screen tab-screen screen-wide">
@@ -69,6 +75,11 @@ export function Tournament({ tournament, entry, action, onTab, onMyCatches, onLe
         {action.kind === "closed" && (
           <Banner tone="neutral" title={action.title}>
             {action.message}
+          </Banner>
+        )}
+        {late && (
+          <Banner tone="warning" title={late.title}>
+            {late.message}
           </Banner>
         )}
         {action.kind === "join" && action.failed && (
@@ -129,12 +140,15 @@ export function Tournament({ tournament, entry, action, onTab, onMyCatches, onLe
               <dd className="t-callout-strong">{formatClubTime(tournament.startsAt)}</dd>
             </div>
             <div className="fact">
-              <dt className="t-secondary">Window closes</dt>
+              <dt className="t-secondary">{windowClosed ? "Window closed" : "Window closes"}</dt>
               <dd className="t-callout-strong">{formatClubTime(tournament.endsAt)}</dd>
             </div>
             <div className="fact">
               <dt className="t-secondary">Submit by</dt>
-              <dd className="t-callout-strong">{formatClubTime(tournament.submitDeadline)}</dd>
+              <dd className="t-callout-strong">
+                {formatClubTime(tournament.submitDeadline)}
+                {extended && <span className="club-rules-note t-footnote t-secondary">{extended}</span>}
+              </dd>
             </div>
             <div className="fact wide-only">
               <dt className="t-secondary">Scoring</dt>

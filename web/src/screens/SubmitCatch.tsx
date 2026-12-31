@@ -1,33 +1,33 @@
 // SUB-01a Submit a catch (weight) and SUB-01b (length: Figma 45:1108), with SUB-01d (incomplete)
 // as its disabled-Send state (Figma 66:5838 and 45:1184). The draft goes to SubmitFlow, which
 // hands it to a CatchSender. A length is entered to the eighth inch and sent as length_q,
-// rounded down to the quarter (scoring.md example 6).
-//
-// Not built yet:
-// - SUB-01c (after the window): a Deadline banner, "Window closed at <ends_at>; a fish caught
-//   after it is flagged and doesn't count", with the extension note when extended (Gap 28).
-//   It needs "now" from serverClock and the event's live phase (M0-03).
+// rounded down to the quarter (scoring.md example 6). Once the fishing window closes, a banner says
+// a later fish is flagged and doesn't count (SUB-01c), even if that happens while the form is open.
 
 import { useState, type FormEvent } from "react";
-import { ActionBar, Button, Icon, NavBar } from "../components/ui";
+import { ActionBar, Banner, Button, Icon, NavBar } from "../components/ui";
 import { LengthInput, PhotoSlot, SpeciesPicker, WeightInput, usePhotoPicker } from "../components/catch";
 import { useBreakpoint } from "../lib/useBreakpoint";
 import { MAX_PHOTOS, missingInputs, photoSlotLabel, photoSlotName, stillNeededLine } from "../lib/catchForm";
 import type { CatchDraft, PickedPhoto, SpeciesChoice } from "../lib/catchSender";
 import { formatClubTime } from "../lib/format";
 import type { SubmitTournament } from "../lib/sampleSubmit";
+import { extensionNote, windowClosedNotice } from "../lib/submitWords";
+import { useNowPast } from "../lib/useNowPast";
 import { EMPTY_LENGTH, enteredLengthText, parseLength } from "../lib/lengthEntry";
 import { EMPTY_WEIGHT, enteredWeightText, parseWeight } from "../lib/weightEntry";
 
 interface Props {
   tournament: SubmitTournament;
+  /** `deadline_ext_min`: the final deadline says so when an outage moved it (Gap 28). */
+  deadlineExtMin?: number;
   /** Makes an object URL for a picked photo; SubmitFlow revokes them. */
   makePreview: (file: File) => string;
   onSend: (draft: Omit<CatchDraft, "clientUuid">) => void;
   onBack: () => void;
 }
 
-export function SubmitCatch({ tournament, makePreview, onSend, onBack }: Props) {
+export function SubmitCatch({ tournament, deadlineExtMin, makePreview, onSend, onBack }: Props) {
   const { metric } = tournament;
   // From 1024 px: photos on the left, species, weight and Send on the right, so Send is always in
   // view without a sticky bar; an empty slot is a drop zone (Figma 221:1139).
@@ -151,10 +151,21 @@ export function SubmitCatch({ tournament, makePreview, onSend, onBack }: Props) 
     </>
   );
 
+  const nowMs = useNowPast([tournament.endsAt]);
+  const closed = windowClosedNotice(tournament.endsAt, nowMs);
+  const extended = extensionNote(deadlineExtMin);
   const dates = (
-    <p className="t-footnote t-secondary">
-      Fishing until {formatClubTime(tournament.endsAt)} · submit by {formatClubTime(tournament.submitDeadline)}
-    </p>
+    <>
+      {closed && (
+        <Banner tone="warning" title={closed.title}>
+          {closed.message}
+        </Banner>
+      )}
+      <p className="t-footnote t-secondary">
+        Fishing until {formatClubTime(tournament.endsAt)} · submit by {formatClubTime(tournament.submitDeadline)}
+        {extended && ` (${extended})`}
+      </p>
+    </>
   );
 
   if (wide) {

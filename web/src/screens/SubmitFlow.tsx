@@ -16,7 +16,7 @@ type Phase =
   | { kind: "sending"; draft: CatchDraft; progress: SendProgress }
   | { kind: "not-sent"; draft: CatchDraft }
   | { kind: "received"; draft: CatchDraft; stored: ReceivedCatch; alreadyReceived: boolean }
-  | { kind: "not-accepted"; draft: CatchDraft };
+  | { kind: "not-accepted"; draft: CatchDraft; reason: string | null };
 
 const TITLES: Record<Phase["kind"], string> = {
   form: "Submit a catch",
@@ -28,13 +28,16 @@ const TITLES: Record<Phase["kind"], string> = {
 
 interface Props {
   tournament: SubmitTournament;
+  deadlineExtMin?: number;
   sender: CatchSender;
+  /** SUB-02e: reads the tournament and entry again and says why a catch was refused. Never throws. */
+  explainRefusal: () => Promise<string>;
   onBack: () => void;
   /** SUB-02b and SUB-02d's View this catch: the received catch's page (MY-02). */
   onViewCatch: (catchId: string) => void;
 }
 
-export function SubmitFlow({ tournament, sender, onBack, onViewCatch }: Props) {
+export function SubmitFlow({ tournament, deadlineExtMin, sender, explainRefusal, onBack, onViewCatch }: Props) {
   const [phase, setPhase] = useState<Phase>({ kind: "form" });
   const [formKey, setFormKey] = useState(0);
   const previews = useRef<string[]>([]);
@@ -86,7 +89,10 @@ export function SubmitFlow({ tournament, sender, onBack, onViewCatch }: Props) {
         setPhase({ kind: "not-sent", draft });
         break;
       case "not-accepted":
-        setPhase({ kind: "not-accepted", draft });
+        setPhase({ kind: "not-accepted", draft, reason: null });
+        void explainRefusal().then((reason) => {
+          if (live.current) setPhase({ kind: "not-accepted", draft, reason });
+        });
         break;
     }
   }
@@ -101,6 +107,7 @@ export function SubmitFlow({ tournament, sender, onBack, onViewCatch }: Props) {
         <SubmitCatch
           key={formKey}
           tournament={tournament}
+          deadlineExtMin={deadlineExtMin}
           makePreview={(file) => {
             const url = URL.createObjectURL(file);
             previews.current.push(url);
@@ -141,6 +148,6 @@ export function SubmitFlow({ tournament, sender, onBack, onViewCatch }: Props) {
         />
       );
     case "not-accepted":
-      return <NotAccepted onBack={onBack} />;
+      return <NotAccepted reason={phase.reason} onBack={onBack} />;
   }
 }

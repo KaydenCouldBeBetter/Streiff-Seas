@@ -12,10 +12,11 @@
 // the Judge tab (JDG-00 to JDG-05) and the organizer's Entries (ORG-08, ORG-09) are S3's; Profile
 // stats are still sample data.
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type ReactElement } from "react";
 import type { RecordModel } from "pocketbase";
 import { pb } from "../lib/pb";
 import { checkSession } from "../lib/auth";
+import { inOrder } from "../lib/inOrder";
 import { loadProfileStats } from "../lib/loadProfileStats";
 import { retrySave, roleLabel, saveProfile } from "../lib/profile";
 import { loadLeaderboard, type LeaderboardData } from "../lib/leaderboard";
@@ -42,9 +43,11 @@ import { preparePhoto } from "../lib/photoPrepare";
 import { unitsOf } from "../lib/profile";
 import { createCatchSender } from "../lib/sendCatch";
 import { serverNowMs } from "../lib/serverClock";
+import { explainRefusal } from "../lib/submitWords";
 import { shownOnAnglerPage } from "../lib/anglerCatches";
 import { newestFirst } from "../lib/myCatches";
 import { useBreakpoint } from "../lib/useBreakpoint";
+import { useNowPast } from "../lib/useNowPast";
 import { AppShell } from "../components/shell";
 import { OFFLINE_ICONS, usePreloadedIcons } from "../components/ui";
 import { AnglerCatch, AnglerCatchBody } from "./AnglerCatch";
@@ -170,6 +173,8 @@ function rulesPanel(tournament: LiveTournament): TournamentView["rules"] {
 
 /** How often coming back to the app re-checks the session (lib/auth.ts checkSession). */
 const SESSION_RECHECK_MS = 10 * 60 * 1000;
+/** How long before a tournament's start, end and deadline an open page reads its dates again. */
+const REREAD_AHEAD_MS = 30_000;
 
 export function MemberApp({ user, onUserChange, onSignOut, onSessionEnded }: Props) {
   const [screen, setScreen] = useState<Screen>("tournament");
@@ -201,25 +206,74 @@ export function MemberApp({ user, onUserChange, onSignOut, onSessionEnded }: Pro
   const [entriesFrom, setEntriesFrom] = useState<"tournament" | "manage">("tournament");
   const organizer = user.role === "organizer";
 
+  // Every read of the tournament takes a turn, so an older answer never replaces a newer one, and one
+  // about a tournament that isn't chosen any more is dropped (a Join that ends after another was opened).
+  const [reads] = useState(inOrder);
+  const chosen = useRef(selectedEventId);
   const reload = useCallback(async () => {
+    const eventId = chosen.current;
+    const turn = reads.start();
     try {
-      const tournament = await loadTournament(pb, user.id, selectedEventId);
-      setLive(tournament ? { state: "ready", tournament } : { state: "none" });
+      const tournament = await loadTournament(pb, user.id, eventId);
+      if (chosen.current === eventId && reads.use(turn)) setLive(tournament ? { state: "ready", tournament } : { state: "none" });
     } catch {
-      setLive({ state: "error" });
+      if (chosen.current === eventId && reads.isLatest(turn)) setLive({ state: "error" });
     }
-  }, [user.id, selectedEventId]);
+  }, [reads, user.id]);
 
   useEffect(() => {
+    chosen.current = selectedEventId;
     void reload();
-  }, [reload]);
+  }, [reload, selectedEventId]);
 
   const ready = live.state === "ready" ? live.tournament : null;
+  // What EVT-02 offers (Submit, Join, Rejoin) and SUB-01c's warning change as these moments pass, and
+  // the organizer can move them (Gap 28). So on both screens the tournament is read again when the
+  // screen opens, when the app comes back, at each moment, and a little before it, so a window that was
+  // extended isn't called closed first. A read that fails, or finds nothing new, changes nothing.
+  const followsDates = screen === "tournament" || screen === "submit";
+  const visit = useRef(0);
+  const refreshTournament = useEffectEvent(async () => {
+    if (!followsDates || live.state !== "ready") return;
+    const { submit, entry } = live.tournament;
+    // Another tournament was chosen and is still loading.
+    if (selectedEventId !== null && selectedEventId !== submit.eventId) return;
+    const from = visit.current;
+    const turn = reads.start();
+    try {
+      const read = await loadTournament(pb, user.id, submit.eventId);
+      if (!read || visit.current !== from || !reads.use(turn)) return;
+      // A withdrawal doesn't take an open Submit form away: sending it says so (SUB-02e).
+      const tournament = screen === "submit" ? { ...read, entry } : read;
+      setLive((current) =>
+        current.state === "ready" && JSON.stringify(current.tournament) === JSON.stringify(tournament) ? current : { state: "ready", tournament },
+      );
+    } catch {
+      // Kept as it is.
+    }
+  });
+  useNowPast(
+    ready ? [ready.startsAt, ready.submit.endsAt, ready.submit.submitDeadline].flatMap((at) => [new Date(at.getTime() - REREAD_AHEAD_MS), at]) : [],
+    () => void refreshTournament(),
+  );
+  useEffect(() => {
+    if (!followsDates) return;
+    void refreshTournament();
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void refreshTournament();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      visit.current += 1;
+    };
+  }, [screen, followsDates]);
   const activeEntryId = ready?.entry.kind === "active" ? ready.entry.id : null;
   const units = unitsOf(user);
+  const eventMetric = ready?.submit.metric;
   const sender = useMemo(
-    () => (ready && activeEntryId ? createCatchSender({ pb, entryId: activeEntryId, metric: ready.submit.metric, units, prepare: preparePhoto }) : null),
-    [ready, activeEntryId, units],
+    () => (eventMetric && activeEntryId ? createCatchSender({ pb, entryId: activeEntryId, metric: eventMetric, units, prepare: preparePhoto }) : null),
+    [eventMetric, activeEntryId, units],
   );
   const eventId = ready?.submit.eventId ?? null;
 
@@ -263,6 +317,7 @@ export function MemberApp({ user, onUserChange, onSignOut, onSessionEnded }: Pro
         startsAt: ready.startsAt,
         endsAt: ready.submit.endsAt,
         submitDeadline: ready.submit.submitDeadline,
+        deadlineExtMin: ready.deadlineExtMin,
         rules: rulesPanel(ready),
         standing: standingData
           ? ownRow && {
@@ -396,23 +451,26 @@ export function MemberApp({ user, onUserChange, onSignOut, onSessionEnded }: Pro
     return () => document.removeEventListener("visibilitychange", onVisible);
   }, [onAnglerScreen, anglerEntryId, loadAngler]);
 
+  const loaded = ready !== null;
   useEffect(() => {
     // SubmitFlow, the judge's screens, Entries and the organizer's screens title their own.
     if (SELF_TITLED.includes(screen)) {
       window.scrollTo(0, 0);
       return;
     }
-    const angler = `${anglerRow?.displayName ?? "Angler"} · ${ready ? view.name : "Leaderboard"}`;
+    const angler = `${anglerRow?.displayName ?? "Angler"} · ${loaded ? view.name : "Leaderboard"}`;
     const title =
       screen === "angler" ? angler
       : screen === "anglerCatch" ? `Catch · ${angler}`
-      : screen === "tournament" ? (ready ? view.name : "Tournament")
+      : screen === "tournament" ? (loaded ? view.name : "Tournament")
       : screen === "withdraw" ? "Withdraw"
-      : (MY_CATCH_SCREENS.includes(screen) || screen === "leaderboard") && ready ? `${TITLES[screen as keyof typeof TITLES]} · ${view.name}`
+      : (MY_CATCH_SCREENS.includes(screen) || screen === "leaderboard") && loaded ? `${TITLES[screen as keyof typeof TITLES]} · ${view.name}`
       : TITLES[screen as keyof typeof TITLES];
     document.title = `${title} · Streiff Seas`;
     window.scrollTo(0, 0);
-  }, [screen, anglerRow, ready, view.name]);
+    // The own entry is here so that joining and rejoining show the page from the top. A refresh that
+    // only moves a date must not scroll it.
+  }, [screen, anglerRow, loaded, activeEntryId, view.name]);
 
   /** Every "Submit a catch" button: the form only while submitting is open, else the tournament page says why. */
   // SUB-01e: a Submit that can't open says why in a pop-up, instead of doing nothing visible.
@@ -782,7 +840,9 @@ export function MemberApp({ user, onUserChange, onSignOut, onSessionEnded }: Pro
         return (
           <SubmitFlow
             tournament={ready.submit}
+            deadlineExtMin={ready.deadlineExtMin}
             sender={sender}
+            explainRefusal={() => explainRefusal(pb, user.id, ready.submit.eventId, serverNowMs)}
             onBack={() => {
               setScreen("tournament");
               void reload();

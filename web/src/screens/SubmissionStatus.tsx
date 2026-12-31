@@ -1,7 +1,7 @@
 // SUB-02 Submission status: Sending (SUB-02a, Figma 66:5861), NOT SENT (SUB-02c, 66:5888),
 // Received (SUB-02b, 66:5936) and already received (SUB-02d, the Received frame with the stored
-// catch and View only). Not accepted (SUB-02e) is a placeholder until the refusal reason can be
-// inferred from a reload of the event and entry (decisions.md 2026-10-05, Gap 16).
+// catch and View only). Not accepted (SUB-02e) says why once the event and entry have been read
+// again (lib/submitWords.ts; decisions.md 2026-10-05, Gap 16).
 
 import { ActionBar, Banner, Button, Icon, NavBar } from "../components/ui";
 import { CatchCard, PhotoSlot, type PhotoSlotState } from "../components/catch";
@@ -177,8 +177,8 @@ export function Received({ stored, thumbnailUrl, alreadyReceived, onSubmitAnothe
   );
 }
 
-/** SUB-02e placeholder: the refusal is real, the reason isn't inferred yet. */
-export function NotAccepted({ onBack }: { onBack: () => void }) {
+/** SUB-02e. `reason` is null while the tournament and entry are being read again. */
+export function NotAccepted({ reason, onBack }: { reason: string | null; onBack: () => void }) {
   return (
     <div className="screen">
       <NavBar title="Not accepted" {...BACK} onBack={onBack} />
@@ -186,9 +186,8 @@ export function NotAccepted({ onBack }: { onBack: () => void }) {
         <Banner tone="danger" title="Not accepted">
           The club didn't accept this catch.
         </Banner>
-        {/* decisions.md 2026-10-05 "Refusals are explained by reloading": the tournament page reloads on Back and says why. */}
-        <p className="t-callout t-secondary">
-          The tournament page shows why: the deadline may have passed, the tournament may have closed, or your entry may have been withdrawn.
+        <p className="t-callout" aria-live="polite">
+          {reason ?? "Checking why…"}
         </p>
       </div>
       <ActionBar>
