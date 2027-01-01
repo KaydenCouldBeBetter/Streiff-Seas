@@ -346,6 +346,7 @@ Prod holds demo data from `scripts/seed-demo` until the wipe before tournament #
 |---|---|---|---|---|---|
 | 2026-11-18 06:34 UTC | none: `--bundle`, commit `567acbb` built locally by `make-bundle.sh` (interim, `decisions.md` 2026-11-17; no CI tested it) | 0.40.4 | `pre-deploy-567acbb…-20261118T063448Z.tar.zst` | Passed (`evidence/m0.txt` check 22) | No |
 | 2026-11-19 04:13 UTC | none: `--bundle`, commit `a3d7ca9` built locally by `make-bundle.sh` (interim; no CI tested it); sha256 `e60a197d…b965d3` | 0.40.4 | `pre-deploy-a3d7ca9…-20261119T041333Z.tar.zst` | Passed (`evidence/m0.txt` check 31) | No |
+| 2027-01-01 21:19 UTC | `v0.10.0` (`69a6aa4`), local `--bundle`; sha256 `0d245eab…8e988d` | 0.40.4 | `pre-deploy-69a6aa4…-20270101T211934Z.tar.zst` | Passed through Cloudflare (`/api/health` and `/build.json`) | No |
 
 ## 14. PocketBase auth settings
 
