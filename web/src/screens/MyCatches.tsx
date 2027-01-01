@@ -7,7 +7,7 @@
 import type { ReactNode } from "react";
 import { CatchCard } from "../components/catch";
 import { AccessoryBar, Banner, Button, EmptyState, LargeNavBar } from "../components/ui";
-import { formatClubTime } from "../lib/format";
+import { shownClubTime } from "../lib/format";
 import { myCatchesRow, myCatchesSubtitle, newestFirst, submittingOpen, type MyCatchesContext, type MyCatchView } from "../lib/myCatches";
 import type { MemberTab } from "./memberTabs";
 import { MemberTabBar } from "./MemberTabBar";
@@ -32,7 +32,7 @@ export function MyCatches({ context, catches, onOpen, onSubmit, onTab, split, ba
   const row = myCatchesRow(context, catches.length);
   const canSubmit = submittingOpen(context);
   return (
-    <div className="screen tab-screen screen-wide">
+    <div className="screen tab-screen screen-wide page-bands">
       <LargeNavBar title="My catches" subtitle={myCatchesSubtitle(context, catches)} back={back} />
       <div className={`screen-content catch-list${split && row !== "MY-01a" ? " catch-split" : ""}`}>
         {row === "MY-01a" ? (
@@ -65,7 +65,7 @@ export function MyCatches({ context, catches, onOpen, onSubmit, onTab, split, ba
                     value={item.measurement.value}
                     unit={item.measurement.unit}
                     title={item.species}
-                    time={`Submitted ${formatClubTime(item.created)}`}
+                    time={`Submitted ${shownClubTime(item.created)}`}
                     status={item.status}
                     inBestN={item.status === "verified" && item.inBest ? context.bestN : undefined}
                     reason={item.status === "rejected" ? item.reason : undefined}
@@ -103,7 +103,7 @@ const STATUS_COPY = {
 export function MyCatchesStatus({ state, onRetry, onTab }: { state: "loading" | "none" | "error"; onRetry: () => void; onTab: (tab: MemberTab) => void }) {
   const copy = STATUS_COPY[state];
   return (
-    <div className="screen tab-screen">
+    <div className="screen tab-screen page-bands">
       <LargeNavBar title="My catches" />
       <div className="screen-content">
         <EmptyState

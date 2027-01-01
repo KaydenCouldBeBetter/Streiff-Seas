@@ -5,11 +5,11 @@
 // The bottom action depends on the viewer's entry (`action`):
 // Submit a catch (EVT-02d → SUB-01; after the window, EVT-02e, with a banner saying so), Join (EVT-02a), or why neither is open (EVT-02h, 02j).
 
+import { shownClubTime, placeLabel } from "../lib/format";
 import type { TournamentView } from "../lib/sampleTournament";
-import { formatClubTime, placeLabel } from "../lib/format";
 import { extensionNote, lateSubmitNotice, windowClosedNotice } from "../lib/submitWords";
 import { useNowPast } from "../lib/useNowPast";
-import { AccessoryBar, Banner, Button, EmptyState, EventStatus, LargeNavBar, ListLink } from "../components/ui";
+import { AccessoryBar, Amount, Banner, Button, EmptyState, EventStatus, LargeNavBar, ListLink, Place } from "../components/ui";
 import type { MemberTab } from "./memberTabs";
 import { MemberTabBar } from "./MemberTabBar";
 
@@ -76,7 +76,7 @@ export function Tournament({ tournament, entry, action, onTab, onMyCatches, onLe
       </Button>
     ) : null;
   return (
-    <div className="screen tab-screen screen-wide">
+    <div className="screen tab-screen screen-wide page-bands">
       <LargeNavBar
         title={tournament.name}
         badge={<EventStatus status={tournament.status} />}
@@ -95,12 +95,12 @@ export function Tournament({ tournament, entry, action, onTab, onMyCatches, onLe
           </Banner>
         )}
         {action.kind === "join" && action.failed && (
-          <Banner tone="danger" title="Not joined">
+          <Banner tone="danger" offline={action.failed === "not-sent"} title="Not joined">
             {JOIN_FAILED[action.failed]}
           </Banner>
         )}
         {action.kind === "rejoin" && (
-          <Banner tone={action.failed ? "danger" : "neutral"} title={action.failed ? "Not rejoined" : "You withdrew"}>
+          <Banner tone={action.failed ? "danger" : "neutral"} offline={action.failed === "not-sent"} title={action.failed ? "Not rejoined" : "You withdrew"}>
             {action.failed
               ? JOIN_FAILED[action.failed]
               : "You're not on the leaderboard. Your catches are kept, and pending ones are still judged. Rejoin and your verified fish count again."}
@@ -115,10 +115,14 @@ export function Tournament({ tournament, entry, action, onTab, onMyCatches, onLe
             {standing && standing !== "unavailable" ? (
               <>
                 <div className="standing-numbers">
-                  <p className="t-number-large">{place}</p>
+                  <p className="t-number-large">
+                    <Place label={place ?? ""} />
+                  </p>
                   <p className="standing-total">
-                    <span className="t-number-large">{standing.total}</span>
-                    <span className="t-callout-strong t-secondary">{standing.unit}</span>
+                    <span className="t-number-large">
+                      <Amount value={standing.total} />
+                    </span>
+                    <span className="t-callout-strong t-secondary number-unit">{standing.unit}</span>
                   </p>
                 </div>
                 <p className="t-callout">
@@ -150,16 +154,16 @@ export function Tournament({ tournament, entry, action, onTab, onMyCatches, onLe
           <dl className="card card-sunken t-callout">
             <div className="fact wide-only">
               <dt className="t-secondary">Window opens</dt>
-              <dd className="t-callout-strong">{formatClubTime(tournament.startsAt)}</dd>
+              <dd className="t-callout-strong">{shownClubTime(tournament.startsAt)}</dd>
             </div>
             <div className="fact">
               <dt className="t-secondary">{windowClosed ? "Window closed" : "Window closes"}</dt>
-              <dd className="t-callout-strong">{formatClubTime(tournament.endsAt)}</dd>
+              <dd className="t-callout-strong">{shownClubTime(tournament.endsAt)}</dd>
             </div>
             <div className="fact">
               <dt className="t-secondary">Submit by</dt>
               <dd className="t-callout-strong">
-                {formatClubTime(tournament.submitDeadline)}
+                {shownClubTime(tournament.submitDeadline)}
                 {extended && <span className="club-rules-note t-footnote t-secondary">{extended}</span>}
               </dd>
             </div>

@@ -58,7 +58,7 @@ export function RetractSheet({ item, send, onDone, onCancel }: Props) {
         }
       >
         {phase === "not-sent" && (
-          <Banner tone="danger" title={message.title}>
+          <Banner tone="danger" offline title={message.title}>
             {message.message}
           </Banner>
         )}

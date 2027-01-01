@@ -9,7 +9,7 @@ import { ActionBar, Banner, Button, LockedField, NavBar } from "../components/ui
 import { editFields, type CatchBase, type Change, type ChangeResult } from "../lib/changeCatch";
 import type { SpeciesChoice } from "../lib/catchSender";
 import { notSentMessage } from "../lib/changeCopy";
-import { formatClubTime } from "../lib/format";
+import { shownClubTime } from "../lib/format";
 import { enteredLengthText, lengthEntryFromQ, parseLength } from "../lib/lengthEntry";
 import type { MyCatchesContext } from "../lib/myCatches";
 import type { DisplayUnits } from "../lib/profile";
@@ -60,7 +60,7 @@ export function EditCatch({ context, base, species, units, send, onDone, onCance
         <NavBar title="Edit catch" backLabel="Catch" backName="Back to Catch" onBack={onCancel} />
         <div className="screen-content submit-content">
           {phase === "not-sent" && (
-            <Banner tone="danger" title={message.title}>
+            <Banner tone="danger" offline title={message.title}>
               {message.message}
             </Banner>
           )}
@@ -97,7 +97,7 @@ export function EditCatch({ context, base, species, units, send, onDone, onCance
       <NavBar title="Edit catch" backLabel="Catch" backName="Back to Catch" onBack={onCancel} />
       <div className="screen-content submit-content">
         <p className="t-callout t-secondary">
-          You can change the species and {metric} until the judge decides or {formatClubTime(context.submitDeadline)}. Every change is recorded in the
+          You can change the species and {metric} until the judge decides or {shownClubTime(context.submitDeadline)}. Every change is recorded in the
           catch history.
         </p>
         <SpeciesPicker species={species} selectedId={speciesId} onSelect={(choice) => setSpeciesId(choice.id)} />

@@ -46,7 +46,7 @@ export function Exports({ eventId, onBack }: Props) {
       <div className="screen-content org-content">
         {state === "loading" && <p className="t-body t-secondary">Building the files…</p>}
         {state === "error" && (
-          <Banner tone="danger" title="Couldn't build the files">
+          <Banner tone="danger" offline title="Couldn't build the files">
             Check your signal and try again.
             <Button variant="secondary" onClick={() => setAttempt((n) => n + 1)}>
               Try again

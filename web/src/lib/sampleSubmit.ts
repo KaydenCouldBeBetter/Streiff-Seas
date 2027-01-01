@@ -41,12 +41,13 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 /**
  * Walks the prototype's flow 2b for every new catch: the first send stalls at 60% of the last
  * photo and comes back NOT SENT; the retry (same client_uuid) goes through and is Received.
- * About 1.5 s per attempt, like the prototype.
+ * About 1.5 s per attempt, like the prototype. `stalls` decides which sends fail instead (the
+ * refresh's try-out page, web/prototype/, fails them when the phone is offline).
  */
-export function createSampleSender(): CatchSender {
+export function createSampleSender(stalls: (retry: boolean) => boolean = (retry) => !retry): CatchSender {
   const attempted = new Set<string>();
   return async (draft, onProgress) => {
-    const fails = !attempted.has(draft.clientUuid);
+    const fails = stalls(attempted.has(draft.clientUuid));
     attempted.add(draft.clientUuid);
     const photoCount = draft.photos.length;
     for (let photo = 1; photo <= photoCount; photo += 1) {

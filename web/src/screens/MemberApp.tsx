@@ -14,6 +14,7 @@
 
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type ReactElement } from "react";
 import type { RecordModel } from "pocketbase";
+import { shownClubTime } from "../lib/format";
 import { pb } from "../lib/pb";
 import { checkSession } from "../lib/auth";
 import { inOrder } from "../lib/inOrder";
@@ -34,7 +35,6 @@ import { JudgeFlow } from "./Judging";
 import { MemberTabsContext } from "./MemberTabBar";
 import { memberTabs } from "./memberTabs";
 import { SAMPLE_TOURNAMENT, type TournamentView } from "../lib/sampleTournament";
-import { formatClubTime } from "../lib/format";
 import { backToTournamentLabel, canJoin, leaderboardBack, canRejoin, canSubmit, canWithdraw, joinTournament, livePhase, loadTournament, setWithdrawn, showsBoardBadge, statusOf, submitClosed, type LiveTournament, type SubmitClosed as Closed } from "../lib/liveTournament";
 import { retryChange, sendChange, type CatchBase, type Change, type ChangeResult } from "../lib/changeCatch";
 import { changeNotice, type ChangeAction, type ChangeNotice } from "../lib/changeCopy";
@@ -529,9 +529,9 @@ export function MemberApp({ user, onUserChange, onSignOut, onSessionEnded }: Pro
         : { kind: "closed", title: "Withdrawn by the organizer", message: entry.reason || "You're not on the leaderboard. Your catches are kept." };
     }
     if (livePhase(tournament, now) === "pre") {
-      return { kind: "closed", title: "Fishing hasn't started", message: `The fishing window opens ${formatClubTime(tournament.startsAt)}.` };
+      return { kind: "closed", title: "Fishing hasn't started", message: `The fishing window opens ${shownClubTime(tournament.startsAt)}.` };
     }
-    return { kind: "closed", title: "Submissions have closed", message: `The deadline was ${formatClubTime(tournament.submit.submitDeadline)}.` };
+    return { kind: "closed", title: "Submissions have closed", message: `The deadline was ${shownClubTime(tournament.submit.submitDeadline)}.` };
   }
 
   /** EVT-01: open one tournament's page; the rest of the app follows it. */

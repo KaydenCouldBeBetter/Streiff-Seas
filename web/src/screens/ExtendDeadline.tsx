@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { Note } from "../components/organizer";
 import { ActionBar, Banner, Button, NavBar, TextField } from "../components/ui";
 import { refusalCopy, retryEventChange, sendEventChange, type ManageData } from "../lib/eventAdmin";
-import { formatClubTime } from "../lib/format";
+import { shownClubTime } from "../lib/format";
 import { pb } from "../lib/pb";
 import { useLiveRef } from "../lib/useLiveRef";
 
@@ -66,7 +66,7 @@ export function ExtendDeadline({ data, onBack, onSaved }: Props) {
         }}
       >
         {phase === "not-sent" && (
-          <Banner tone="danger" title="NOT SENT">
+          <Banner tone="danger" offline title="NOT SENT">
             The change didn't reach the club. Retry checks the tournament first, so the deadline is never extended twice.
           </Banner>
         )}
@@ -79,7 +79,7 @@ export function ExtendDeadline({ data, onBack, onSaved }: Props) {
         <dl className="card card-sunken t-callout manage-facts">
           <div className="fact">
             <dt className="t-secondary">Fishing ends</dt>
-            <dd>{data.endsAt ? formatClubTime(data.endsAt) : "Not set"}</dd>
+            <dd>{data.endsAt ? shownClubTime(data.endsAt) : "Not set"}</dd>
           </div>
           <div className="fact">
             <dt className="t-secondary">Current extension</dt>
@@ -87,7 +87,7 @@ export function ExtendDeadline({ data, onBack, onSaved }: Props) {
           </div>
           <div className="fact">
             <dt className="t-secondary">Final deadline now</dt>
-            <dd>{data.submitDeadline ? formatClubTime(data.submitDeadline) : "Not set"}</dd>
+            <dd>{data.submitDeadline ? shownClubTime(data.submitDeadline) : "Not set"}</dd>
           </div>
         </dl>
         <TextField
@@ -103,7 +103,7 @@ export function ExtendDeadline({ data, onBack, onSaved }: Props) {
         {result && (
           <div className="result-panel" aria-live="polite">
             <p className="t-footnote-strong t-secondary">New final deadline</p>
-            <p className="t-title-section">{formatClubTime(result)}</p>
+            <p className="t-title-section">{shownClubTime(result)}</p>
             <p className="t-footnote">Members will see "Extended by {whole} h after an outage".</p>
           </div>
         )}

@@ -6,8 +6,10 @@
 // JDG-02 the Timeline item.
 
 import { useRef, useState, type ReactElement } from "react";
-import { Icon, SegmentedToggle, Sheet, StatusChip, TodoTag, type Tone } from "./ui";
+import { Amount, Icon, SegmentedToggle, Sheet, StatusChip, TodoTag, type Tone } from "./ui";
 import type { SpeciesChoice } from "../lib/catchSender";
+import { together } from "../lib/format";
+import { useLook } from "../lib/themeStore";
 import type { TimelineEntry, TimelineKind } from "../lib/catchTimeline";
 import { photoLabels, type CatchPhoto, type CatchStatus } from "../lib/myCatches";
 import { EIGHTHS_LABELS, lengthPreview, lengthProblemCopy, parseLength, type LengthEntry } from "../lib/lengthEntry";
@@ -126,11 +128,13 @@ function EmptyImage({ name, onPick }: { name: string; onPick: (file: File) => vo
 }
 
 function FilledImage({ name, state }: { name: string; state: Exclude<PhotoSlotState, { kind: "empty" }> }) {
+  // In the new look red only means the judge said no, so a photo that didn't go gets the no-signal mark.
+  const notSentIcon = useLook() === "new" ? "/icons/offline.svg" : "/icons/close-danger.svg";
   return (
     <div className={`photo-slot-image photo-slot-filled${state.kind === "failed" ? " is-failed" : ""}`}>
       <img className="photo-slot-preview" src={state.previewUrl} alt={`${name}, added`} />
       {state.kind === "filled" && <StatusChip tone="success" icon="/icons/check-success.svg" label="Added" />}
-      {state.kind === "failed" && <StatusChip tone="danger" icon="/icons/close-danger.svg" label="Not sent" />}
+      {state.kind === "failed" && <StatusChip tone="danger" icon={notSentIcon} label="Not sent" />}
       {state.kind === "uploading" && (
         <div className="photo-slot-progress">
           <p className="t-footnote-strong">{state.fraction === null ? "Uploading…" : `Uploading… ${Math.round(state.fraction * 100)}%`}</p>
@@ -372,6 +376,18 @@ interface CatchCardProps {
   onClick?: () => void;
 }
 
+/** The card's time line. "photo Sat, Jul 10, 7:30 AM" moves down in one piece, and breaks only if it's wider than the card. */
+function CardTime({ text }: { text: string }) {
+  const photo = text.indexOf("photo\u00a0");
+  if (photo < 0) return text;
+  return (
+    <>
+      {text.slice(0, photo)}
+      <span className="catch-card-photo-time">{text.slice(photo).replaceAll("\u00a0", " ")}</span>
+    </>
+  );
+}
+
 /** One catch; the whole card is one button. Members never see flag codes. */
 export function CatchCard({ thumbnailUrl, archived = false, value, unit, title, time, status, inBestN, reason, todo, selected = false, onClick }: CatchCardProps) {
   return (
@@ -385,11 +401,15 @@ export function CatchCard({ thumbnailUrl, archived = false, value, unit, title, 
       </span>
       <span className="catch-card-body">
         <span className="measurement">
-          <span className="t-number-row">{value}</span>
-          <span className="t-footnote-strong t-secondary">{unit}</span>
+          <span className="t-number-row">
+            <Amount value={value} />
+          </span>
+          <span className="t-footnote-strong t-secondary number-unit">{unit}</span>
         </span>
         <span className="t-callout-strong">{title}</span>
-        <span className="t-footnote t-secondary">{time}</span>
+        <span className="t-footnote t-secondary">
+          <CardTime text={time} />
+        </span>
         <span className="chips">
           <CatchStatusChip status={status} />
           {inBestN !== undefined && <InBestMarker bestN={inBestN} />}
@@ -481,10 +501,10 @@ export function CatchTimeline({ entries, labelledBy }: CatchTimelineProps) {
           </span>
           <div className="timeline-body" aria-hidden="true">
             <p className="t-headline">{entry.kind}</p>
-            <p className="t-footnote t-secondary">{entry.meta}</p>
+            <p className="t-footnote t-secondary">{together(entry.meta)}</p>
             {entry.detail.map((line) => (
               <p key={line.text} className="t-callout">
-                {line.text}
+                {together(line.text)}
               </p>
             ))}
           </div>

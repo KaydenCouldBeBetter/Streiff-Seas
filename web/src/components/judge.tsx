@@ -4,17 +4,20 @@
 import { useState } from "react";
 import type { CatchAuditRow } from "../lib/catchTimeline";
 import { timelineEntries } from "../lib/catchTimeline";
-import { formatClubTime } from "../lib/format";
+import { shownClubTime, together } from "../lib/format";
 import type { QueueFlag, QueueItem } from "../lib/judging";
 import type { CodeWordCheck, ReviewData } from "../lib/judgeReview";
 import { CatchStatusChip, CatchTimeline } from "./catch";
-import { Icon } from "./ui";
+import { useLook } from "../lib/themeStore";
+import { Amount, Icon } from "./ui";
 
 /** Figma Flag chip: the code with a short note; its spoken name says it in words and keeps the code. */
 export function FlagChip({ flag }: { flag: QueueFlag }) {
+  // In the new look amber is Pending's, so a flag is ink.
+  const look = useLook();
   return (
     <span className="flag-chip t-footnote-strong" role="img" aria-label={flag.spoken}>
-      <Icon src="/icons/flag-warning.svg" size={16} />
+      <Icon src={look === "new" ? "/icons/flag-link.svg" : "/icons/flag-warning.svg"} size={16} />
       <span aria-hidden="true">{flag.label}</span>
     </span>
   );
@@ -46,11 +49,11 @@ export function QueueCard({ item, selected = false, onClick }: { item: QueueItem
       </span>
       <span className="catch-card-body">
         <span className="t-headline">{item.name}</span>
-        <span className="t-callout-strong">{item.summary}</span>
-        <span className="t-footnote t-secondary">{item.received}</span>
+        <span className="t-callout-strong">{together(item.summary)}</span>
+        <span className="t-footnote t-secondary">{together(item.received)}</span>
         {item.decidedAt && (
           <span className="t-footnote t-secondary">
-            {item.status === "verified" ? (item.corrected ? "Corrected and approved" : "Approved") : "Rejected"} {formatClubTime(item.decidedAt)}
+            {item.status === "verified" ? (item.corrected ? "Corrected and approved" : "Approved") : "Rejected"} {shownClubTime(item.decidedAt)}
           </span>
         )}
         {item.reason && <span className="t-footnote catch-card-reason">Reason: “{item.reason}”</span>}
@@ -76,7 +79,7 @@ export function CodeWordCard({ check }: { check: CodeWordCheck }) {
       <p className="code-word-card-word t-number-row">
         {check.previous} or {check.current}
       </p>
-      <p className="t-callout">{check.explanation}</p>
+      <p className="t-callout">{together(check.explanation)}</p>
     </div>
   );
 }
@@ -102,7 +105,7 @@ export function ReviewPhotos({ photos, archived }: { photos: ReviewData["photos"
               </a>
             )}
             <p className="t-callout-strong">{photo.label}</p>
-            <p className="t-footnote t-secondary">{photo.note}</p>
+            <p className="t-footnote t-secondary">{together(photo.note)}</p>
           </li>
         ))}
       </ul>
@@ -117,10 +120,13 @@ export function ReviewPhotos({ photos, archived }: { photos: ReviewData["photos"
 
 /** Everything the judge reads about the catch: photos, code word, facts, flags, history (JDG-02a). */
 export function ReviewBody({ data, headingId }: { data: ReviewData; headingId: string }) {
+  const look = useLook();
+  const claim: [string, string] = [data.metric === "weight" ? "Weight" : "Length", `${data.measurement.value} ${data.measurement.unit}`];
   const facts: [string, string][] = [
+    // The new look puts the claim first, large and on the ruled edge: it's what the judge checks against photo 2.
     ["Species", data.species],
-    [data.metric === "weight" ? "Weight" : "Length", `${data.measurement.value} ${data.measurement.unit}`],
-    ["Received", formatClubTime(data.created)],
+    ...(look === "new" ? [] : [claim]),
+    ["Received", shownClubTime(data.created)],
     ["Photo → received", data.photoToReceived ?? "Photo time missing"],
     ["Window", data.window],
   ];
@@ -130,10 +136,21 @@ export function ReviewBody({ data, headingId }: { data: ReviewData; headingId: s
       <div className="review-checks">
         {data.codeWord && <CodeWordCard check={data.codeWord} />}
         <dl className="card card-sunken t-callout review-facts">
+          {look === "new" && (
+            <div className="fact review-claim">
+              <dt>{claim[0]}</dt>
+              <dd className="measurement">
+                <span className="t-number-large">
+                  <Amount value={data.measurement.value} />
+                </span>
+                <span className="number-unit">{data.measurement.unit}</span>
+              </dd>
+            </div>
+          )}
           {facts.map(([label, value]) => (
             <div className="fact" key={label}>
               <dt className="t-secondary">{label}</dt>
-              <dd className="t-callout-strong">{value}</dd>
+              <dd className="t-callout-strong">{together(value)}</dd>
             </div>
           ))}
         </dl>
@@ -164,7 +181,7 @@ export function DecisionSummary({ data }: { data: ReviewData }) {
       <CatchStatusChip status={data.status} />
       <p className="t-callout">
         {verb}
-        {data.decision ? ` by ${data.decision.by}, ${formatClubTime(data.decision.at)}.` : "."} {data.reason ? `“${data.reason}”` : "No reason given."}
+        {data.decision ? ` by ${data.decision.by}, ${shownClubTime(data.decision.at)}.` : "."} {data.reason ? `“${data.reason}”` : "No reason given."}
       </p>
     </div>
   );

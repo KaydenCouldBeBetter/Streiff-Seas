@@ -3,19 +3,25 @@
 // List link, Tab bar, Banner, Empty state, Status chip, Segmented toggle, Switch row, Locked field
 // and Sheet. Their usage notes in Figma are followed here.
 
-import { useEffect, useRef, type ChangeEvent, type InputHTMLAttributes, type ReactNode } from "react";
+import { useEffect, useRef, type ChangeEvent, type InputHTMLAttributes, type ReactNode, type Ref } from "react";
+import { together } from "../lib/format";
 import { badgeText } from "../lib/liveTracker";
 import { iconSrc } from "../lib/theme";
-import { useTheme } from "../lib/themeStore";
+import { useLook, useTheme } from "../lib/themeStore";
+import { useBreakpoint } from "../lib/useBreakpoint";
+import { useModal } from "../lib/useModal";
+import { Logo } from "./brand";
 
 /**
  * A decorative icon (the label next to it carries the meaning). Every icon goes through here
- * so Dark mode can swap in its Dark twin; an <img> can't take a CSS colour (lib/theme.ts).
+ * so Dark mode and the new look can swap in their own set; an <img> can't take a CSS colour
+ * (lib/theme.ts).
  */
 export function Icon({ src, size, className }: { src: string | undefined; size: number; className?: string }) {
   const theme = useTheme();
+  const look = useLook();
   if (src === undefined) return null;
-  return <img className={className} src={iconSrc(src, theme)} width={size} height={size} alt="" aria-hidden="true" />;
+  return <img className={className} src={iconSrc(src, theme, look)} width={size} height={size} alt="" aria-hidden="true" />;
 }
 
 /**
@@ -36,23 +42,29 @@ export const OFFLINE_ICONS: readonly string[] = [
   "/icons/clock-neutral.svg",
 ];
 
+/** The new look's own mark for NOT SENT, on its band and on a photo. */
+const NEW_LOOK_OFFLINE_ICONS: readonly string[] = ["/icons/offline.svg", "/icons/offline-on-primary.svg"];
+
 export function usePreloadedIcons(paths: readonly string[]): void {
   const held = useRef<HTMLImageElement[]>([]);
+  const look = useLook();
   useEffect(() => {
-    held.current = paths.flatMap((path) =>
+    const all = look === "new" ? [...paths, ...NEW_LOOK_OFFLINE_ICONS] : paths;
+    held.current = all.flatMap((path) =>
       (["light", "dark"] as const).map((theme) => {
         const image = new Image();
-        image.src = iconSrc(path, theme);
+        image.src = iconSrc(path, theme, look);
         return image;
       }),
     );
-  }, [paths]);
+  }, [paths, look]);
 }
 
 export function Brand() {
+  const look = useLook();
   return (
     <div className="brand">
-      <p className="t-title-large">Streiff Seas</p>
+      {look === "new" ? <Logo /> : <p className="t-title-large">Streiff Seas</p>}
       <p className="t-callout t-secondary">Club scoreboard · members only</p>
     </div>
   );
@@ -182,13 +194,15 @@ interface ButtonProps {
   /** The screens.md row this button should open once it's built (see TodoTag). */
   todo?: string;
   onClick?: () => void;
+  ref?: Ref<HTMLButtonElement>;
 }
 
-export function Button({ children, variant, large = false, full = false, icon, type = "button", loading = false, loadingLabel = "Sending…", disabled = false, todo, onClick }: ButtonProps) {
+export function Button({ ref, children, variant, large = false, full = false, icon, type = "button", loading = false, loadingLabel = "Sending…", disabled = false, todo, onClick }: ButtonProps) {
   const spinner = variant === "primary" || variant === "destructive" ? "/icons/refresh-on-primary.svg" : "/icons/refresh-link.svg";
   const size = large ? " button-large" : variant === "text" ? "" : ` button-medium${full ? " button-full" : ""}`;
   return (
     <button
+      ref={ref}
       type={type}
       className={`button button-${variant}${size}`}
       aria-busy={loading || undefined}
@@ -209,6 +223,19 @@ export function Button({ children, variant, large = false, full = false, icon, t
 /** Sticky bottom actions; includes the home-indicator safe area. */
 export function ActionBar({ children }: { children: ReactNode }) {
   return <div className="action-bar">{children}</div>;
+}
+
+/**
+ * The scrolling part of a page. With `readOnly` there is nothing in it to press, so on a phone,
+ * where it scrolls on its own between the bars, the keyboard gets a stop there to scroll it with.
+ */
+export function ScreenContent({ className, label, readOnly, children }: { className: string; label: string; readOnly: boolean; children: ReactNode }) {
+  const stop = useBreakpoint() === "compact" && readOnly;
+  return (
+    <div className={`screen-content ${className}`} {...(stop && { tabIndex: 0, role: "region", "aria-label": label })}>
+      {children}
+    </div>
+  );
 }
 
 /** Accessory type: one compact primary pinned above the tab bar while submitting is open. */
@@ -233,19 +260,22 @@ export function TodoTag({ row }: { row: string }) {
 export type EventStatusValue = "draft" | "live" | "closed" | "final";
 
 /** Figma Event status (117:531): a filled square-cornered tag with an icon and the word. */
-const EVENT_STATUS: Record<EventStatusValue, { label: string; icon: string }> = {
+const EVENT_STATUS: Record<EventStatusValue, { label: string; icon: string; newIcon?: { src: string; size: number } }> = {
   draft: { label: "Draft", icon: "/icons/edit-neutral.svg" },
-  live: { label: "Live", icon: "/icons/clock-success.svg" },
-  closed: { label: "Closed", icon: "/icons/judge-warning.svg" },
+  // The new look: Live has the leaderboard's dot, and Closed leaves amber to Pending.
+  live: { label: "Live", icon: "/icons/clock-success.svg", newIcon: { src: "/icons/live-dot.svg", size: 10 } },
+  closed: { label: "Closed", icon: "/icons/judge-warning.svg", newIcon: { src: "/icons/judge.svg", size: 16 } },
   final: { label: "Final", icon: "/icons/lock-neutral-16.svg" },
 };
 
 /** events.status in the large title's badge slot. Not a control. */
 export function EventStatus({ status }: { status: EventStatusValue }) {
-  const { label, icon } = EVENT_STATUS[status];
+  const look = useLook();
+  const { label, icon, newIcon } = EVENT_STATUS[status];
+  const drawn = (look === "new" && newIcon) || { src: icon, size: 16 };
   return (
     <span className={`event-status event-status-${status} t-footnote-strong`}>
-      <Icon src={icon} size={16} />
+      <Icon src={drawn.src} size={drawn.size} />
       <span className="visually-hidden">Status: </span>
       {label}
     </span>
@@ -283,6 +313,33 @@ export function LiveBadge({ state }: { state: LiveBadgeState }) {
       <span className="visually-hidden">Leaderboard {spoken}</span>
       <span aria-hidden="true">{text}</span>
     </span>
+  );
+}
+
+/** "8th" with its "th" as a part of its own, so the new look can set it smaller. "T-2" stays whole. */
+export function Place({ label }: { label: string }) {
+  const [, number, suffix] = /^(\d+)(\D+)$/.exec(label) ?? [];
+  return suffix === undefined ? (
+    <>{label}</>
+  ) : (
+    <>
+      {number}
+      <span className="number-suffix">{suffix}</span>
+    </>
+  );
+}
+
+/** A measurement's number: the "lb" inside "14 lb 14.3" is a part of its own, like the unit after it. */
+export function Amount({ value }: { value: string }) {
+  const [pounds, ounces] = value.split(" lb ");
+  return ounces === undefined ? (
+    <>{value}</>
+  ) : (
+    <>
+      {pounds}
+      {"\u00a0"}
+      <span className="number-unit">lb</span> {ounces}
+    </>
   );
 }
 
@@ -332,7 +389,7 @@ export function ListLink({ icon, title, detail, todo, onClick }: ListLinkProps) 
       <Icon src={icon} size={24} />
       <span className="list-link-text">
         <span className="t-headline">{title}</span>
-        <span className="t-footnote t-secondary">{detail}</span>
+        <span className="t-footnote t-secondary">{together(detail)}</span>
       </span>
       <Icon src="/icons/chevron-right.svg" size={24} />
       {todo && <TodoTag row={todo} />}
@@ -415,6 +472,18 @@ interface BannerProps {
   /** A 24 px icon drawn in the tone's color; success, danger, warning and info have their own. */
   icon?: string;
   title: string;
+  /**
+   * The new look draws a send's result as a band across the screen that takes the place of the
+   * screen's title; "not-sent" is the black one. The original look draws the same banner as ever.
+   */
+  band?: "result" | "not-sent";
+  /**
+   * The signal failed: a change that is NOT SENT, or something that couldn't load. The new look draws it
+   * black with the no-signal mark, because there red means the judge or the club said no.
+   */
+  offline?: boolean;
+  /** A live region elsewhere on the page already says it (Judging), so the banner doesn't too. */
+  quiet?: boolean;
   children: ReactNode;
 }
 
@@ -423,14 +492,16 @@ interface BannerProps {
  * is role=alert, announced at once; success (Received) is role=status; info and neutral are
  * states shown on open, so they announce nothing.
  */
-export function Banner({ tone, icon, title, children }: BannerProps) {
-  const role = tone === "danger" ? "alert" : tone === "success" ? "status" : undefined;
+export function Banner({ tone, icon, title, band, offline = band === "not-sent", quiet = false, children }: BannerProps) {
+  const look = useLook();
+  const ownIcon = offline && look === "new" ? "/icons/offline-on-primary.svg" : BANNER_ICON[tone];
+  const role = quiet ? undefined : tone === "danger" ? "alert" : tone === "success" ? "status" : undefined;
   return (
-    <div className={`banner banner-${tone}`} role={role}>
-      <Icon src={icon ?? BANNER_ICON[tone]} size={24} />
+    <div className={`banner banner-${tone}${band ? " banner-band" : ""}${offline ? " banner-offline" : ""}`} role={role}>
+      <Icon src={icon ?? ownIcon} size={24} />
       <div className="banner-body">
-        <p className="banner-title t-headline">{title}</p>
-        <p className="t-callout">{children}</p>
+        <p className="banner-title t-headline">{together(title)}</p>
+        <p className="t-callout">{typeof children === "string" ? together(children) : children}</p>
       </div>
     </div>
   );
@@ -544,7 +615,7 @@ export function LockedField({ label, value, note }: { label: string; value: stri
     <div className="locked-field">
       <div className="locked-field-text">
         <p className="t-footnote-strong t-secondary">{label}</p>
-        <p className="t-body">{value}</p>
+        <p className="t-body">{together(value)}</p>
         {note && <p className="t-footnote t-secondary">{note}</p>}
       </div>
       <Icon src="/icons/lock-secondary-24.svg" size={24} />
@@ -569,11 +640,7 @@ interface SheetProps {
  */
 export function Sheet({ title, onCancel, children, footer }: SheetProps) {
   const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const before = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    ref.current?.querySelector<HTMLElement>("button:not([disabled])")?.focus();
-    return () => before?.focus();
-  }, []);
+  useModal(ref, "button:not([disabled])");
   useEffect(() => {
     if (!onCancel) return;
     const onKey = (event: KeyboardEvent) => {
@@ -583,9 +650,9 @@ export function Sheet({ title, onCancel, children, footer }: SheetProps) {
     return () => document.removeEventListener("keydown", onKey);
   }, [onCancel]);
   return (
-    <div className="sheet-layer">
+    <div ref={ref} className="sheet-layer">
       <div className="sheet-backdrop" aria-hidden="true" onClick={onCancel} />
-      <div ref={ref} className="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+      <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
         <div className="sheet-grabber" aria-hidden="true" />
         <div className="sheet-header">
           {onCancel ? (
@@ -624,11 +691,7 @@ interface OverlayProps {
  */
 export function Overlay({ kind, title, onClose, children, footer }: OverlayProps) {
   const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const before = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    ref.current?.querySelector<HTMLElement>("textarea, input, button:not([disabled])")?.focus();
-    return () => before?.focus();
-  }, []);
+  useModal(ref, "textarea, input, button:not([disabled])");
   useEffect(() => {
     if (!onClose) return;
     const onKey = (event: KeyboardEvent) => {
@@ -638,9 +701,9 @@ export function Overlay({ kind, title, onClose, children, footer }: OverlayProps
     return () => document.removeEventListener("keydown", onKey);
   }, [onClose]);
   return (
-    <div className={`overlay-layer overlay-${kind}`}>
+    <div ref={ref} className={`overlay-layer overlay-${kind}`}>
       <div className="sheet-backdrop" aria-hidden="true" onClick={onClose} />
-      <div ref={ref} className="overlay" role="dialog" aria-modal="true" aria-labelledby="overlay-title">
+      <div className="overlay" role="dialog" aria-modal="true" aria-labelledby="overlay-title">
         <div className="overlay-header">
           <h2 id="overlay-title" className="t-title-section">
             {title}

@@ -7,10 +7,10 @@
 // TODO(LB-03a): view a photo full size; MY-02's viewer has no full-size view yet either.
 
 import { CatchStatusChip, CatchTimeline, InBestMarker, PhotoViewer } from "../components/catch";
-import { Banner, NavBar } from "../components/ui";
+import { Amount, Banner, NavBar } from "../components/ui";
 import type { AnglerCatchView } from "../lib/anglerCatches";
 import { timelineEntries, type CatchAuditRow } from "../lib/catchTimeline";
-import { formatClubTime } from "../lib/format";
+import { shownClubTime } from "../lib/format";
 import type { MemberTab } from "./memberTabs";
 import { MemberTabBar } from "./MemberTabBar";
 
@@ -59,8 +59,10 @@ export function AnglerCatchBody({ anglerName, item, bestN, metric, history, fina
 
       <div className="catch-summary">
         <p className="measurement">
-          <span className="t-number-display">{item.measurement.value}</span>
-          <span className="t-title-section t-secondary">{item.measurement.unit}</span>
+          <span className="t-number-display">
+            <Amount value={item.measurement.value} />
+          </span>
+          <span className="t-title-section t-secondary number-unit">{item.measurement.unit}</span>
         </p>
         <p className="t-headline">
           {item.species} · {anglerName}
@@ -74,12 +76,12 @@ export function AnglerCatchBody({ anglerName, item, bestN, metric, history, fina
       <dl className="card card-sunken t-callout">
         <div className="fact">
           <dt className="t-secondary">Submitted</dt>
-          <dd className="t-callout-strong">{formatClubTime(item.created)}</dd>
+          <dd className="t-callout-strong">{shownClubTime(item.created)}</dd>
         </div>
         {item.capturedAt && (
           <div className="fact">
             <dt className="t-secondary">Photo taken</dt>
-            <dd className="t-callout-strong">{formatClubTime(item.capturedAt)}</dd>
+            <dd className="t-callout-strong">{shownClubTime(item.capturedAt)}</dd>
           </div>
         )}
       </dl>

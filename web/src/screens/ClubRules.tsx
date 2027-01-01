@@ -4,7 +4,8 @@
 // it was opened from.
 
 import { CLUB_RULES, RULES_IN_FORCE, RULES_VERSION, type Fact } from "../lib/clubRules";
-import { NavBar } from "../components/ui";
+import { together } from "../lib/format";
+import { NavBar, ScreenContent } from "../components/ui";
 import type { MemberTab } from "./memberTabs";
 import { MemberTabBar } from "./MemberTabBar";
 
@@ -22,7 +23,7 @@ export function ClubRules({ back, tournament, tab, onBack, onTab }: Props) {
   return (
     <div className="screen tab-screen">
       <NavBar title="Club rules" backLabel={back.label} backName={back.name} onBack={onBack} />
-      <div className="screen-content club-rules">
+      <ScreenContent className="club-rules" label="Club rules" readOnly>
         <p className="t-footnote t-secondary">
           Rules v{RULES_VERSION} · in force since {RULES_IN_FORCE}
         </p>
@@ -48,7 +49,7 @@ export function ClubRules({ back, tournament, tab, onBack, onTab }: Props) {
                 <div key={fact.label} className="fact">
                   <dt className="t-secondary">{fact.label}</dt>
                   <dd className="t-callout-strong">
-                    {fact.value}
+                    {together(fact.value)}
                     {fact.note && <span className="club-rules-note t-footnote t-secondary">{fact.note}</span>}
                   </dd>
                 </div>
@@ -56,7 +57,7 @@ export function ClubRules({ back, tournament, tab, onBack, onTab }: Props) {
             </dl>
           </section>
         )}
-      </div>
+      </ScreenContent>
 
       <div className="tab-screen-bottom">
         <MemberTabBar selected={tab} onSelect={onTab} />
