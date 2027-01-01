@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit -p web && tsc --noEmit",
     "build": "npm run typecheck && vite build",
     "test": "vitest run",
-    "check": "npm run typecheck && npm test && npm run build"
+    "check": "npm run typecheck && npm test && npm run build",
+    "capture": "node scripts/capture/run.mjs"
   },
   "dependencies": {
     "pocketbase": "0.28.1",
@@ -19,10 +20,12 @@
     "react-dom": "19.3.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@types/node": "24.19.1",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.1.2",
+    "playwright": "1.66.1",
     "typescript": "7.0.2",
     "vite": "8.3.7",
     "vitest": "5.0.3"

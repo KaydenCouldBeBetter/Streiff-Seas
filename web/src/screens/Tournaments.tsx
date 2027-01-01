@@ -5,10 +5,12 @@
 // (ORG-02's "Add species"), not from Home (Kayden, decisions.md 2026-11-18).
 
 import { useCallback, useEffect, useState } from "react";
+import { LakeSpace } from "../components/brand";
 import { GroupHeading, TournamentCard } from "../components/organizer";
 import { Banner, Button, EmptyState, LargeNavBar, ListLink } from "../components/ui";
 import { pb } from "../lib/pb";
 import type { DisplayUnits } from "../lib/profile";
+import { useLook } from "../lib/themeStore";
 import { loadTournaments, type TournamentsData } from "../lib/tournaments";
 import type { MemberTab } from "./memberTabs";
 import { MemberTabBar } from "./MemberTabBar";
@@ -26,6 +28,7 @@ interface Props {
 export function Tournaments({ me, units, organizer, onOpen, onNewTournament, onClubRules, onTab }: Props) {
   const [data, setData] = useState<TournamentsData | null>(null);
   const [failed, setFailed] = useState(false);
+  const look = useLook();
 
   const read = useCallback(async () => {
     try {
@@ -53,7 +56,7 @@ export function Tournaments({ me, units, organizer, onOpen, onNewTournament, onC
   const empty = data && data.live.length === 0 && data.past.length === 0 && (!organizer || data.drafts.length === 0);
 
   return (
-    <div className="screen tab-screen screen-wide">
+    <div className="screen tab-screen screen-wide page-bands">
       <LargeNavBar title="Tournaments" subtitle="Streiff Seas club" />
       <div className="screen-content tournament-list">
         {failed && !data && (
@@ -112,6 +115,7 @@ export function Tournaments({ me, units, organizer, onOpen, onNewTournament, onC
             Club rules
           </Button>
         </div>
+        {look === "new" && data && <LakeSpace />}
       </div>
       <div className="tab-screen-bottom">
         <MemberTabBar selected="home" onSelect={onTab} />

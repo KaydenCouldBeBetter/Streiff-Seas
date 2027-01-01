@@ -6,8 +6,8 @@
 // depends on hover), and each chart has a one-sentence spoken summary.
 
 import { useLayoutEffect, useRef, useState, type RefObject } from "react";
-import { CHART_CHIPS, parseChartId, type ChartId, type FinishesChart, type ProfileStats, type TableRow, type TimeOfDayChart, type WeeklyChart } from "../lib/profileStats";
 import { placeLabel } from "../lib/format";
+import { CHART_CHIPS, parseChartId, type ChartId, type FinishesChart, type ProfileStats, type TableRow, type TimeOfDayChart, type WeeklyChart } from "../lib/profileStats";
 import { Button } from "./ui";
 
 // The chart is remembered on this phone only, never sent anywhere (Figma note).
@@ -30,20 +30,36 @@ function rememberChart(chart: ChartId): void {
   }
 }
 
-/** The width of an element, kept up to date, so a plot is drawn at the size it has (320 px phones too). */
-function useWidth(initial: number): [RefObject<HTMLDivElement | null>, number] {
+/**
+ * The width of an element, kept up to date, so a plot is drawn at the size it has (320 px phones
+ * too), and how much larger than normal the text is, so the plot makes room for its labels.
+ */
+function useSize(initial: number): [RefObject<HTMLDivElement | null>, number, number] {
   const ref = useRef<HTMLDivElement | null>(null);
   const [width, setWidth] = useState(initial);
+  const [scale, setScale] = useState(1);
   useLayoutEffect(() => {
     const element = ref.current;
     if (element === null) return;
-    const measure = () => setWidth(element.clientWidth || initial);
+    const measure = () => {
+      setWidth(element.clientWidth || initial);
+      setScale(Math.max(1, Number.parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1));
+    };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(element);
-    return () => observer.disconnect();
+    // The text size can change while the plot's width doesn't, so something 1rem wide is watched too.
+    const rem = document.createElement("span");
+    rem.className = "rem-probe";
+    rem.setAttribute("aria-hidden", "true");
+    document.body.append(rem);
+    observer.observe(rem);
+    return () => {
+      observer.disconnect();
+      rem.remove();
+    };
   }, [initial]);
-  return [ref, width];
+  return [ref, width, scale];
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -51,6 +67,7 @@ function useWidth(initial: number): [RefObject<HTMLDivElement | null>, number] {
 // a 140 px high plot, axis labels in a 30 px column at the left, points 53 to 78 px apart.
 // A plot with `minSpacing` (Weekly) never squeezes its points closer than that: past what fits,
 // the plot beside the fixed axis column scrolls sideways, starting at the latest week.
+// These are sizes at normal text; LinePlot multiplies them when the phone's text is larger.
 
 const PLOT_HEIGHT = 140;
 const AXIS_WIDTH = 30;
@@ -70,7 +87,7 @@ interface LineTick {
 interface LinePoint {
   /** The x-axis label ("Jul 4"). */
   label: string;
-  /** The point's centre, px from the top of the plot. */
+  /** The point's centre, px from the top of the plot at normal text size. */
   y: number;
   /** The direct label above the point, only where it helps. */
   valueLabel?: string;
@@ -88,19 +105,22 @@ interface LinePlotProps {
 }
 
 function LinePlot({ ticks, points, selected, onSelect, minSpacing }: LinePlotProps) {
-  const [ref, outer] = useWidth(326);
+  const [ref, outer, scale] = useSize(326);
+  const height = PLOT_HEIGHT * scale;
+  const topPad = PLOT_TOP_PAD * scale;
+  const sidePad = PLOT_SIDE_PAD * scale;
   const scroller = useRef<HTMLDivElement | null>(null);
   // The room beside the axis column; the plot is drawn at least this wide.
-  const room = outer - AXIS_WIDTH;
+  const room = outer - AXIS_WIDTH * scale;
   const last = points.length - 1;
-  const needed = minSpacing === undefined ? 0 : 2 * PLOT_SIDE_PAD + last * minSpacing;
+  const needed = minSpacing === undefined ? 0 : 2 * sidePad + last * minSpacing * scale;
   const scrolls = needed > room;
   const width = scrolls ? needed : room;
-  const spacing = last <= 0 ? 0 : scrolls ? minSpacing! : Math.min(78, (width - 2 * PLOT_SIDE_PAD) / last);
+  const spacing = last <= 0 ? 0 : scrolls ? minSpacing! * scale : Math.min(78 * scale, (width - 2 * sidePad) / last);
   const x = (index: number) => width / 2 + (index - last / 2) * spacing;
   // Thin the x labels on a run too long to fit (never when it scrolls), keeping the latest week.
-  const every = scrolls ? 1 : Math.max(1, Math.ceil(points.length / Math.max(1, Math.floor(room / 44))));
-  const path = points.map((point, index) => `${index === 0 ? "M" : "L"}${x(index).toFixed(1)} ${point.y.toFixed(1)}`).join(" ");
+  const every = scrolls ? 1 : Math.max(1, Math.ceil(points.length / Math.max(1, Math.floor(room / (44 * scale)))));
+  const path = points.map((point, index) => `${index === 0 ? "M" : "L"}${x(index).toFixed(1)} ${(point.y * scale).toFixed(1)}`).join(" ");
 
   // Show the latest week first; what came before is a swipe away. Runs again only when the
   // drawn width changes (another scope), not on every resize, so a scroll position is kept.
@@ -112,37 +132,37 @@ function LinePlot({ ticks, points, selected, onSelect, minSpacing }: LinePlotPro
 
   return (
     <div className="plot" ref={ref}>
-      <div className="plot-axes" aria-hidden="true" style={{ top: PLOT_TOP_PAD, height: PLOT_HEIGHT }}>
+      <div className="plot-axes" aria-hidden="true" style={{ top: topPad, height }}>
         {ticks.map((tick) => (
-          <span key={tick.label} className="plot-axis t-footnote" style={{ top: tick.y - 9 }}>
+          <span key={tick.label} className="plot-axis t-footnote" style={{ top: (tick.y - 9) * scale }}>
             {tick.label}
           </span>
         ))}
       </div>
-      <div className="plot-scroll" ref={scroller} style={{ marginLeft: AXIS_WIDTH, paddingTop: PLOT_TOP_PAD }}>
-        <div className="plot-canvas" style={{ width, height: PLOT_HEIGHT }}>
+      <div className="plot-scroll" ref={scroller} style={{ marginLeft: AXIS_WIDTH * scale, paddingTop: topPad }}>
+        <div className="plot-canvas" style={{ width, height }}>
           <div aria-hidden="true">
             {ticks.map((tick) => (
-              <span key={tick.label} className="plot-grid" style={{ top: tick.y, left: 0 }} />
+              <span key={tick.label} className="plot-grid" style={{ top: tick.y * scale, left: 0 }} />
             ))}
-            <svg className="plot-line" width={width} height={PLOT_HEIGHT} viewBox={`0 0 ${width} ${PLOT_HEIGHT}`} focusable="false">
+            <svg className="plot-line" width={width} height={height} viewBox={`0 0 ${width} ${height}`} focusable="false">
               {points.length > 1 && <path d={path} fill="none" stroke="var(--cf-color-bg-primary)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />}
               {points.map((point, index) => (
                 <g key={index}>
-                  <circle cx={x(index)} cy={point.y} r={7} fill="var(--cf-color-bg-sunken)" />
-                  <circle cx={x(index)} cy={point.y} r={5} fill="var(--cf-color-bg-primary)" />
+                  <circle cx={x(index)} cy={point.y * scale} r={7} fill="var(--cf-color-bg-sunken)" />
+                  <circle cx={x(index)} cy={point.y * scale} r={5} fill="var(--cf-color-bg-primary)" />
                 </g>
               ))}
             </svg>
             {points.map((point, index) => (
               <span key={index}>
                 {point.valueLabel !== undefined && (
-                  <span className="plot-value t-footnote-strong" style={{ left: x(index), top: point.y - 26 }}>
+                  <span className="plot-value t-footnote-strong" style={{ left: x(index), top: (point.y - 26) * scale }}>
                     {point.valueLabel}
                   </span>
                 )}
                 {(last - index) % every === 0 && (
-                  <span className="plot-x t-footnote" style={{ left: x(index), top: LABEL_ROW_Y }}>
+                  <span className="plot-x t-footnote" style={{ left: x(index), top: LABEL_ROW_Y * scale }}>
                     {point.label}
                   </span>
                 )}
@@ -154,7 +174,7 @@ function LinePlot({ ticks, points, selected, onSelect, minSpacing }: LinePlotPro
               key={index}
               type="button"
               className="plot-hit"
-              style={{ left: x(index), top: point.y }}
+              style={{ left: x(index), top: point.y * scale }}
               aria-label={point.readout}
               aria-pressed={selected === index}
               onClick={() => onSelect(index)}

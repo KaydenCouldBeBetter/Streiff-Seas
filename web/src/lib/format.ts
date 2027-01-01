@@ -20,6 +20,22 @@ export function formatClubTime(at: Date): string {
   return `${part.weekday}, ${part.month} ${part.day}, ${part.hour}:${part.minute} ${part.dayPeriod}`;
 }
 
+/**
+ * For words on a screen: a line never breaks between a number and what belongs to it, as in
+ * "Dec 30", "11:44 AM", "9.46 lb" and "15.25 in".
+ */
+export function together(text: string): string {
+  return text
+    .replace(/(\d) (?=(?:AM|PM|lb|oz|h)\b)/g, "$1\u00a0")
+    .replace(/(\d) (?=in(?: ·|[.,)]|$))/g, "$1\u00a0")
+    .replace(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sept?|Oct|Nov|Dec) (?=\d)/g, "$1\u00a0");
+}
+
+/** formatClubTime for a screen. */
+export function shownClubTime(at: Date): string {
+  return together(formatClubTime(at));
+}
+
 /** A moment in club time without the weekday, for a range: "Jul 4, 6:00 AM" (Figma 120:9412). */
 export function formatClubTimeShort(at: Date): string {
   const part: Partial<Record<Intl.DateTimeFormatPartTypes, string>> = {};

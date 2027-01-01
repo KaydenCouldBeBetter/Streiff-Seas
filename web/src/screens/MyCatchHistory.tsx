@@ -4,7 +4,7 @@
 // Never shown here: event and entry rows (R-AUD-L-03), flag codes, or any action.
 
 import { CatchTimeline } from "../components/catch";
-import { NavBar } from "../components/ui";
+import { NavBar, ScreenContent } from "../components/ui";
 import { historySubtitle, timelineEntries, type CatchAuditRow } from "../lib/catchTimeline";
 import type { MyCatchView } from "../lib/myCatches";
 import type { MemberTab } from "./memberTabs";
@@ -25,12 +25,12 @@ export function MyCatchHistory({ item, metric, history, onBack, onTab }: Props) 
   return (
     <div className="screen tab-screen">
       <NavBar title="History" backLabel="Catch" backName="Back to Catch" onBack={onBack} />
-      <div className="screen-content catch-history">
+      <ScreenContent className="catch-history" label="History" readOnly>
         <p id="catch-history-subtitle" className="t-callout t-secondary">
           {historySubtitle(item)}
         </p>
         <CatchTimeline entries={entries} labelledBy="catch-history-subtitle" />
-      </div>
+      </ScreenContent>
 
       <div className="tab-screen-bottom">
         <MemberTabBar selected="catches" onSelect={onTab} />

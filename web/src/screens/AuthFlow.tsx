@@ -2,10 +2,12 @@
 // AUTH-03 Create an account → AUTH-02 code → signed in (MemberApp). A held session that has
 // expired or been refused shows SYS-04a first, on open or when the app comes back (MemberApp).
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { RecordModel } from "pocketbase";
+import { AuthLake } from "../components/brand";
 import { pb } from "../lib/pb";
 import { checkSession } from "../lib/auth";
+import { useLook } from "../lib/themeStore";
 import { SignInEmail } from "./SignInEmail";
 import { CreateAccount } from "./CreateAccount";
 import { SignInCode } from "./SignInCode";
@@ -61,6 +63,7 @@ const TITLES: Record<Exclude<Step["kind"], "signedIn">, string> = {
 
 export function AuthFlow() {
   const [step, setStep] = useState<Step>({ kind: "starting" });
+  const look = useLook();
 
   useEffect(() => {
     let live = true;
@@ -91,33 +94,41 @@ export function AuthFlow() {
     setStep(next);
   }
 
+  /** A signed-out screen, over the new look's lake. */
+  const signedOut = (screen: ReactNode) => (
+    <>
+      {look === "new" && <AuthLake />}
+      {screen}
+    </>
+  );
+
   switch (step.kind) {
     case "starting":
       return null;
     case "ended":
-      return <SessionEnded onSignIn={() => setStep({ kind: "signin", email: step.email })} />;
+      return signedOut(<SessionEnded onSignIn={() => setStep({ kind: "signin", email: step.email })} />);
     case "signin":
-      return (
+      return signedOut(
         <SignInEmail
           key="signin"
           initialEmail={step.email}
           onCodeSent={(email, otpId) => toCode({ email, name: "", otpId, requestedAt: Date.now(), from: "signin" })}
           onCreateAccount={(email) => setStep({ kind: "signup", email, name: "" })}
-        />
+        />,
       );
     case "signup":
-      return (
+      return signedOut(
         <CreateAccount
           key="signup"
           initialName={step.name}
           initialEmail={step.email}
           onCodeSent={(name, email, otpId) => toCode({ email, name, otpId, requestedAt: Date.now(), from: "signup" })}
           onSignIn={(email) => setStep({ kind: "signin", email })}
-        />
+        />,
       );
     case "code": {
       const back: Step = step.from === "signup" ? { kind: "signup", email: step.email, name: step.name } : { kind: "signin", email: step.email };
-      return (
+      return signedOut(
         <SignInCode
           key={`code-${step.email}`}
           email={step.email}
@@ -128,7 +139,7 @@ export function AuthFlow() {
           onDifferentEmail={() => leaveCode(step.from === "signup" ? { kind: "signup", email: "", name: step.name } : { kind: "signin", email: "" })}
           onResent={(otpId, requestedAt) => toCode({ ...step, otpId, requestedAt })}
           onSignedIn={(user) => leaveCode({ kind: "signedIn", user })}
-        />
+        />,
       );
     }
     case "signedIn":

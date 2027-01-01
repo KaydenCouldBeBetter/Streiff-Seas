@@ -3,7 +3,7 @@
 // (R-ENT-U-01). EVT-03b is the same screen once rejoining has closed (after submit_deadline).
 
 import { ActionBar, Banner, Button, NavBar } from "../components/ui";
-import { formatClubTime } from "../lib/format";
+import { shownClubTime } from "../lib/format";
 
 interface Props {
   tournamentName: string;
@@ -26,7 +26,7 @@ export function Withdraw({ tournamentName, rejoinUntil, sending, failed, onConfi
       <NavBar title="Withdraw" backLabel="Tournament" backName="Back to Tournament" onBack={onCancel} />
       <div className="screen-content">
         {failed && (
-          <Banner tone="danger" title="Not withdrawn">
+          <Banner tone="danger" offline={failed === "not-sent"} title="Not withdrawn">
             {FAILED[failed]}
           </Banner>
         )}
@@ -37,7 +37,7 @@ export function Withdraw({ tournamentName, rejoinUntil, sending, failed, onConfi
           <li>Catches waiting for the judge are still judged, but you can't edit them.</li>
           <li>
             {rejoinUntil
-              ? `You can rejoin until ${formatClubTime(rejoinUntil)}, and your verified fish count again.`
+              ? `You can rejoin until ${shownClubTime(rejoinUntil)}, and your verified fish count again.`
               : "You won't be able to rejoin: the deadline has passed."}
           </li>
         </ul>

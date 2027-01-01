@@ -7,12 +7,13 @@
 import { useState, type FormEvent } from "react";
 import { ActionBar, Banner, Button, Icon, NavBar } from "../components/ui";
 import { LengthInput, PhotoSlot, SpeciesPicker, WeightInput, usePhotoPicker } from "../components/catch";
+import { shownClubTime } from "../lib/format";
 import { useBreakpoint } from "../lib/useBreakpoint";
 import { MAX_PHOTOS, missingInputs, photoSlotLabel, photoSlotName, stillNeededLine } from "../lib/catchForm";
 import type { CatchDraft, PickedPhoto, SpeciesChoice } from "../lib/catchSender";
-import { formatClubTime } from "../lib/format";
 import type { SubmitTournament } from "../lib/sampleSubmit";
 import { extensionNote, windowClosedNotice } from "../lib/submitWords";
+import { useLook } from "../lib/themeStore";
 import { useNowPast } from "../lib/useNowPast";
 import { EMPTY_LENGTH, enteredLengthText, parseLength } from "../lib/lengthEntry";
 import { EMPTY_WEIGHT, enteredWeightText, parseWeight } from "../lib/weightEntry";
@@ -32,6 +33,8 @@ export function SubmitCatch({ tournament, deadlineExtMin, makePreview, onSend, o
   // From 1024 px: photos on the left, species, weight and Send on the right, so Send is always in
   // view without a sticky bar; an empty slot is a drop zone (Figma 221:1139).
   const wide = useBreakpoint() === "expanded";
+  // The new look keeps amber for Pending, so this line's icon is plain there.
+  const neededIcon = useLook() === "new" ? "/icons/alert-default.svg" : "/icons/alert-warning.svg";
   const [required, setRequired] = useState<readonly [PickedPhoto | null, PickedPhoto | null]>([null, null]);
   const [extras, setExtras] = useState<readonly PickedPhoto[]>([]);
   const [species, setSpecies] = useState<SpeciesChoice | null>(null);
@@ -144,7 +147,7 @@ export function SubmitCatch({ tournament, deadlineExtMin, makePreview, onSend, o
       </ActionBar>
       {stillNeeded && (
         <p className="still-needed t-callout-strong" aria-live="polite">
-          <Icon src="/icons/alert-warning.svg" size={20} />
+          <Icon src={neededIcon} size={20} />
           <span>{stillNeeded}</span>
         </p>
       )}
@@ -162,7 +165,7 @@ export function SubmitCatch({ tournament, deadlineExtMin, makePreview, onSend, o
         </Banner>
       )}
       <p className="t-footnote t-secondary">
-        Fishing until {formatClubTime(tournament.endsAt)} · submit by {formatClubTime(tournament.submitDeadline)}
+        Fishing until {shownClubTime(tournament.endsAt)} · submit by {shownClubTime(tournament.submitDeadline)}
         {extended && ` (${extended})`}
       </p>
     </>
@@ -200,7 +203,7 @@ export function SubmitCatch({ tournament, deadlineExtMin, makePreview, onSend, o
       <div className="submit-bottom">
         {stillNeeded && (
           <p className="still-needed t-callout-strong" aria-live="polite">
-            <Icon src="/icons/alert-warning.svg" size={20} />
+            <Icon src={neededIcon} size={20} />
             <span>{stillNeeded}</span>
           </p>
         )}

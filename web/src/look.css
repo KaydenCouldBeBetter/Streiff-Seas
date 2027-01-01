@@ -1,0 +1,2759 @@
+/*
+ * The new look, "Weigh-in board" (docs/design/brief.md; drawings in docs/design/figma.md). It loads
+ * last. Colors, sizes and type come from tokens.css; this file holds the shapes and layout that
+ * differ from the original look, and nothing here applies while <html data-look="original">.
+ *
+ * :where() adds no weight, so a rule here wins only by matching the original rule's selector and
+ * coming later. Tokens only: no color of its own (test/look.test.ts), so dark follows.
+ *
+ * Every screen is dressed. What the drawings didn't settle is in docs/design/tokens/build-notes.md.
+ */
+
+/* Barlow, self-hosted (OFL: /fonts/Barlow-LICENSE.txt), trimmed to Latin letters. A phone fetches
+   a file only when something on the screen uses it, so the original look never loads these. */
+@font-face {
+  font-family: "Barlow";
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/Barlow-Medium.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Barlow";
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/Barlow-SemiBold.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Barlow";
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/Barlow-Bold.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Barlow Condensed";
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/BarlowCondensed-Bold.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Barlow Condensed";
+  font-weight: 800;
+  font-display: swap;
+  src: url("/fonts/BarlowCondensed-ExtraBold.woff2") format("woff2");
+}
+
+:root:not([data-look="original"]) {
+  font-family: var(--cf-font-text);
+  font-weight: 500;
+  /* How far a band reaches past the text on each side (to the screen's edge on a phone), and the
+     space between the band's own edge and its text. */
+  --bleed: var(--cf-spacing-lg);
+  --inset: var(--cf-spacing-lg);
+}
+@media (min-width: 37.5em) {
+  :root:not([data-look="original"]) {
+    --bleed: 0px;
+  }
+}
+
+@keyframes look-sheet {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes look-dialog {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes look-panel {
+  from {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+}
+
+:where(:root:not([data-look="original"])) {
+  /* ---- Bands: from the sidebar to the window's edge, their text in line with the page ------- */
+
+  /* Pages you read (.page-bands). Forms keep their bands inside the column. */
+  @media (min-width: 37.5em) {
+    .shell {
+      --nav: 6rem;
+      --column: 45rem;
+    }
+    .shell-content {
+      overflow-x: clip;
+    }
+    .page-bands {
+      --bleed: max(var(--cf-spacing-2xl), (100vw - var(--nav) - var(--column)) / 2);
+      --inset: var(--bleed);
+    }
+  }
+  @media (min-width: 64em) {
+    .shell {
+      --nav: 16.5rem;
+    }
+    .screen-wide {
+      --column: 70rem;
+    }
+    /* A list with its detail beside it uses the whole window. */
+    .screen-wide:has(.catch-split) {
+      --column: 100vw;
+    }
+    .page-bands {
+      --bleed: max(var(--cf-spacing-3xl), (100vw - var(--nav) - var(--column)) / 2);
+    }
+  }
+  @media (min-width: 37.5em) {
+    .shell[data-nav="hidden"] {
+      --nav: 3.5rem;
+    }
+  }
+  /* A sheet or dialog has edges of its own, whatever page it opened from. */
+  .sheet {
+    --bleed: var(--cf-spacing-lg);
+    --inset: var(--cf-spacing-lg);
+  }
+  .overlay {
+    --bleed: var(--cf-spacing-2xl);
+    --inset: var(--cf-spacing-2xl);
+  }
+
+  .page-bands .screen-content {
+    gap: 0;
+    padding: 0 var(--cf-spacing-lg) var(--cf-spacing-lg);
+  }
+  @media (min-width: 37.5em) {
+    .page-bands .screen-content {
+      padding: 0 0 var(--cf-spacing-lg);
+    }
+    .shell-content .screen {
+      padding-top: var(--cf-spacing-2xl);
+    }
+  }
+
+  .group-heading {
+    margin: 0 calc(-1 * var(--bleed));
+    padding: 5px var(--inset);
+    background: var(--cf-color-bg-sunken);
+  }
+
+  /* ---- Type ------------------------------------------------------------------------------- */
+
+  .t-title-large {
+    font: var(--cf-type-title-large);
+    letter-spacing: var(--cf-type-title-large-spacing);
+    text-transform: var(--cf-type-title-large-case);
+  }
+  .t-title-section {
+    font: var(--cf-type-title-section);
+    letter-spacing: var(--cf-type-title-section-spacing);
+    text-transform: var(--cf-type-title-section-case);
+  }
+  .t-headline {
+    font: var(--cf-type-headline);
+  }
+  .t-body {
+    font: var(--cf-type-body);
+  }
+  .t-callout {
+    font: var(--cf-type-callout);
+  }
+  .t-callout-strong {
+    font: var(--cf-type-callout-strong);
+  }
+  .t-footnote {
+    font: var(--cf-type-footnote);
+  }
+  .t-footnote-strong {
+    font: var(--cf-type-footnote-strong);
+  }
+  .t-caption-caps {
+    font: var(--cf-type-caption-caps);
+    letter-spacing: var(--cf-type-caption-caps-spacing);
+  }
+  .t-number-display {
+    font: var(--cf-type-number-display);
+    font-variant-numeric: var(--cf-type-number-display-figures);
+    letter-spacing: 0;
+  }
+  .t-number-large {
+    font: var(--cf-type-number-large);
+    font-variant-numeric: var(--cf-type-number-large-figures);
+    letter-spacing: 0;
+  }
+  .t-number-row {
+    font: var(--cf-type-number-row);
+    font-variant-numeric: var(--cf-type-number-row-figures);
+  }
+
+  /* ---- Nav bar: the way back on its own line, then the title at the left -------------------- */
+
+  .nav-bar-back,
+  .shell-content .nav-bar-back {
+    height: 48px;
+    font: var(--cf-type-body-strong);
+  }
+  .nav-bar-title,
+  .shell-content .nav-bar-title {
+    font: var(--cf-type-title);
+    letter-spacing: var(--cf-type-title-spacing);
+    text-align: left;
+    text-transform: var(--cf-type-title-case);
+  }
+  @media (min-width: 37.5em) {
+    /* The arrow's tip lines up with the title. */
+    .shell-content .nav-bar-back {
+      margin-left: calc(-1 * var(--cf-spacing-sm));
+    }
+    .shell-content .nav-bar-title {
+      font: var(--cf-type-title-large);
+      letter-spacing: var(--cf-type-title-large-spacing);
+    }
+  }
+  @media (max-width: 37.4375em) {
+    .nav-bar {
+      position: relative;
+      flex-direction: column;
+      align-items: stretch;
+      padding: 0 var(--cf-spacing-lg);
+    }
+    .nav-bar-back {
+      align-self: flex-start;
+      width: auto;
+      max-width: calc(100% - 56px);
+      margin-left: calc(-1 * var(--cf-spacing-sm));
+      padding-right: var(--cf-spacing-sm);
+    }
+    .nav-bar-title {
+      flex: none;
+    }
+    .nav-bar-trailing {
+      position: absolute;
+      top: 0;
+      right: var(--cf-spacing-sm);
+      width: auto;
+    }
+  }
+
+  /* A phone less than 17em wide (about 140% text or more) has no room for a long title to stay put
+     (index.css, App shell), so the page scrolls, under the bars at the bottom. What gets the focus
+     stops above them: no bar there is taller than half the window. */
+  @media (max-width: 16.9375em) and (min-height: 26em) {
+    & {
+      scroll-padding-bottom: 50dvh;
+    }
+    #root:has(.screen) {
+      height: auto;
+      min-height: 100dvh;
+      overflow: visible;
+    }
+    .screen-content {
+      overflow: visible;
+    }
+    .action-bar,
+    .tab-screen-bottom,
+    .submit-bottom {
+      position: sticky;
+      z-index: 2;
+    }
+    .submit-bottom .action-bar,
+    .screen-content .action-bar {
+      position: static;
+    }
+  }
+  /* Narrower than 13em (200% zoom on a phone), Submit's bar would cover up to two thirds of the window
+     with its list of what's missing, so it scrolls with the page too. */
+  @media (max-width: 12.9375em) and (min-height: 26em) {
+    .submit-bottom {
+      position: static;
+    }
+  }
+
+  /* With a link on the right too, that link drops to its own line once both don't fit. */
+  @media (max-width: 37.4375em) {
+    .nav-bar:has(.nav-bar-action) {
+      flex-flow: row wrap;
+      justify-content: space-between;
+    }
+    .nav-bar:has(.nav-bar-action) .nav-bar-back {
+      max-width: 100%;
+    }
+    .nav-bar:has(.nav-bar-action) .nav-bar-title {
+      flex: 1 0 100%;
+      order: 1;
+    }
+    .nav-bar:has(.nav-bar-action) .nav-bar-trailing {
+      position: static;
+      margin-right: calc(-1 * var(--cf-spacing-xs));
+    }
+  }
+  .nav-bar-action {
+    font: var(--cf-type-body-strong);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  @media (max-width: 37.4375em) {
+    .nav-bar-trailing {
+      right: var(--cf-spacing-md);
+    }
+  }
+
+  /* A page's own title, with its badge at the far right. */
+  .nav-bar-large {
+    gap: 3px;
+    padding: var(--cf-spacing-lg) var(--cf-spacing-lg) var(--cf-spacing-md);
+  }
+  .nav-bar-large:has(.nav-bar-back) {
+    padding-top: 0;
+  }
+  .nav-bar-large .nav-bar-large-back {
+    margin-left: calc(-1 * var(--cf-spacing-sm));
+  }
+  /* With very large text the tag goes under the title. */
+  .nav-bar-large-title {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+  .nav-bar-large-title h1,
+  .nav-bar-large-title:has(.event-status) h1 {
+    flex: 1 1 6em;
+    overflow-wrap: break-word;
+  }
+  .nav-bar-large > .t-footnote {
+    font: var(--cf-type-callout);
+  }
+  /* With the other trims for phones below, seven anglers fit on the leaderboard's first screen. */
+  @media (max-width: 37.4375em) {
+    .nav-bar-large {
+      padding-block: var(--cf-spacing-md) var(--cf-spacing-sm);
+    }
+    .nav-bar-large-title .t-title-large {
+      font: var(--cf-type-title);
+      letter-spacing: var(--cf-type-title-spacing);
+    }
+    .screen:has(.tournament-grid) .nav-bar-large-title .t-title-large {
+      font: var(--cf-type-title-large);
+      letter-spacing: var(--cf-type-title-large-spacing);
+    }
+  }
+  @media (min-width: 37.5em) {
+    .shell-content .nav-bar-large {
+      padding: 0 0 var(--cf-spacing-md);
+    }
+  }
+  /* A thick line closes the title when the page doesn't start with a band. */
+  .page-bands .nav-bar,
+  .page-bands .nav-bar-large {
+    margin-inline: calc(-1 * var(--bleed));
+    padding-inline: var(--inset);
+    border-bottom: var(--cf-stroke-bar) solid var(--cf-color-border-bar);
+  }
+  .page-bands .nav-bar {
+    padding-bottom: var(--cf-spacing-md);
+  }
+  .page-bands:has(.screen-content > :first-child:is(.group-heading, .tournament-standing, .banner), .your-place, .leaderboard-columns) .nav-bar-large {
+    border-bottom: none;
+  }
+  @media (min-width: 64em) {
+    .page-bands:has(.leaderboard-summary) .nav-bar-large {
+      border-bottom: none;
+    }
+  }
+  @media (max-width: 37.4375em) {
+    .page-bands .nav-bar,
+    .page-bands .nav-bar-large {
+      margin-inline: 0;
+    }
+  }
+  /* These end their titles with a line of their own, or with tabs. */
+  .page-bands:has(.judge-queue-head) .nav-bar {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+  @media (min-width: 64em) {
+    .page-bands:has(.angler-subtitle) .nav-bar {
+      border-bottom: none;
+      padding-bottom: 3px;
+    }
+  }
+
+  /* ---- The club's logo and the lakes -------------------------------------------------------- */
+
+  .logo {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    height: 56px;
+  }
+  .logo-ink {
+    fill: var(--cf-color-text-default);
+  }
+  .logo-lake {
+    fill: var(--cf-color-bg-default);
+    stroke: var(--cf-color-bg-default);
+  }
+  .logo-cut {
+    fill: none;
+    stroke: var(--cf-color-text-default);
+  }
+
+  .lake {
+    display: block;
+    fill: none;
+    stroke: var(--cf-color-lake-line);
+    stroke-linejoin: round;
+  }
+  .lake-shore {
+    fill: var(--cf-color-lake-fill);
+    stroke-width: 2.5px;
+  }
+  .lake-depths {
+    stroke-width: 1.25px;
+  }
+  /* What is left under the last thing on the page. No room, no lake. */
+  .lake-space {
+    position: relative;
+    flex: 1 0 var(--cf-spacing-lg);
+    min-height: 0;
+    margin: 0 calc(-1 * var(--bleed)) calc(-1 * var(--cf-spacing-lg));
+    overflow: hidden;
+    pointer-events: none;
+    container-type: size;
+  }
+  .lake-space > .lake {
+    position: absolute;
+    top: 8px;
+    left: 24%;
+    display: none;
+    height: max(409px, 112cqh);
+  }
+  .empty-state ~ .lake-space > .lake {
+    left: 8%;
+  }
+  @container (min-height: 180px) {
+    .lake-space > .lake {
+      display: block;
+    }
+  }
+  @media (min-width: 37.5em) {
+    .lake-space > .lake,
+    .empty-state ~ .lake-space > .lake {
+      top: 24px;
+      right: -80px;
+      left: auto;
+      height: max(650px, 112cqh);
+    }
+    /* As tall as it reaches past the page's end, so with no room left it takes nothing. */
+    .lake-space {
+      flex-basis: calc(var(--cf-spacing-lg) + 1.5rem);
+      margin-bottom: calc(-1 * var(--cf-spacing-lg) - 1.5rem);
+    }
+    /* The build line moves to the left, clear of the lake. */
+    #root:has(.lake-space) footer {
+      padding-left: calc(6rem + var(--cf-spacing-2xl));
+      text-align: left;
+    }
+  }
+  @media (min-width: 64em) {
+    #root:has(.lake-space) footer {
+      padding-left: calc(16.5rem + var(--cf-spacing-3xl));
+    }
+  }
+
+  /* ---- Tab bar, and the bar that holds it ---------------------------------------------------- */
+
+  .tab-screen-bottom {
+    border-top: var(--cf-stroke-bar) solid var(--cf-color-border-bar);
+  }
+  .tab-bar {
+    border-top: none;
+    container-type: inline-size;
+  }
+  .action-bar-accessory {
+    padding: 10px var(--cf-spacing-lg) var(--cf-spacing-sm);
+  }
+  .action-bar-accessory .button {
+    height: auto;
+    min-height: var(--cf-size-control-lg);
+    padding-block: 4px;
+    white-space: normal;
+    font: var(--cf-type-button);
+  }
+  .tab-bar-tabs {
+    padding-top: 0;
+  }
+  .tab {
+    min-height: 52px;
+    padding-top: 5px;
+    border-radius: 0;
+    font: var(--cf-type-tab);
+    letter-spacing: var(--cf-type-tab-spacing);
+  }
+  .tab[aria-selected="true"] {
+    font: var(--cf-type-tab-selected);
+  }
+  .tab[aria-selected="true"]::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 5px;
+    background: var(--cf-color-border-bar);
+  }
+  .tab:focus-visible {
+    box-shadow: inset 0 0 0 3px var(--cf-color-border-focus);
+  }
+  /* At about 150% text the labels would run together: the icons stay, and so do the spoken names
+     (decisions.md 2026-10-03). */
+  @container (max-width: 16.5em) {
+    .tab > span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+
+  /* ---- Sidebar and rail ---------------------------------------------------------------------- */
+
+  @media (min-width: 37.5em) {
+    .side-nav {
+      padding-inline: 0;
+      border-right: none;
+    }
+    .side-nav-reveal {
+      border-right: none;
+    }
+    .side-nav-badge {
+      align-self: center;
+    }
+    .side-nav .side-nav-submit {
+      width: auto;
+      margin-inline: var(--cf-spacing-sm);
+      border-radius: var(--cf-radius-lg);
+    }
+    .side-nav-item {
+      min-height: 56px;
+      border-radius: 0;
+      font: var(--cf-type-tab);
+      letter-spacing: var(--cf-type-tab-spacing);
+    }
+    .side-nav-item[aria-current="page"] {
+      background: var(--cf-color-bg-default);
+      font: var(--cf-type-tab-selected);
+    }
+    .side-nav-item[aria-current="page"]::before {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 6px;
+      background: var(--cf-color-border-bar);
+    }
+    .side-nav-item[aria-current="page"] img,
+    .side-nav-item:hover:not([aria-current="page"]) img {
+      background: none;
+    }
+    .side-nav-item:hover:not([aria-current="page"]),
+    .side-nav-toggle:hover {
+      background: var(--cf-color-bg-disabled);
+      color: var(--cf-color-text-default);
+    }
+    .side-nav-item:focus-visible {
+      box-shadow: inset 0 0 0 3px var(--cf-color-border-focus);
+    }
+    /* One black button at a time: when the page has its own, this one is an outline. */
+    .shell:has(.screen-content .button-primary, .submit-bottom .button-primary, .screen > .action-bar .button-primary) .side-nav-submit img {
+      background: none;
+      box-shadow: inset 0 0 0 var(--cf-stroke-field) var(--cf-color-text-on-primary);
+      filter: invert(1);
+    }
+  }
+  @media (min-width: 64em) {
+    .side-nav-badge {
+      display: none;
+    }
+    .side-nav-brand {
+      gap: var(--cf-spacing-sm);
+      padding: 0 3.5rem 0 var(--cf-spacing-2xl);
+    }
+    .side-nav-brand .logo {
+      height: 36px;
+    }
+    .side-nav > .side-nav-toggle {
+      top: 18px;
+    }
+    .side-nav .side-nav-submit {
+      margin-inline: var(--cf-spacing-2xl);
+      font: var(--cf-type-button);
+    }
+    .side-nav-item {
+      gap: var(--cf-spacing-lg);
+      min-height: 48px;
+      padding: var(--cf-spacing-sm) var(--cf-spacing-2xl);
+      color: var(--cf-color-text-secondary);
+      font: var(--cf-type-body);
+      letter-spacing: 0;
+    }
+    .side-nav-item[aria-current="page"] {
+      color: var(--cf-color-text-default);
+      font: var(--cf-type-body-strong);
+    }
+    .side-nav-user {
+      padding: var(--cf-spacing-sm) var(--cf-spacing-2xl) 0;
+    }
+    .shell:has(.screen-content .button-primary, .submit-bottom .button-primary, .screen > .action-bar .button-primary) .side-nav-submit {
+      border: var(--cf-stroke-field) solid var(--cf-color-border-selected);
+      background: var(--cf-color-bg-default);
+      color: var(--cf-color-text-default);
+    }
+    .shell:has(.screen-content .button-primary, .submit-bottom .button-primary, .screen > .action-bar .button-primary) .side-nav-submit img {
+      box-shadow: none;
+    }
+  }
+
+  /* ---- Buttons and the pinned bar ----------------------------------------------------------- */
+
+  .button {
+    max-width: 100%;
+    font: var(--cf-type-body-strong);
+  }
+  .button-medium {
+    height: auto;
+    min-height: var(--cf-size-control-md);
+    padding-block: 4px;
+    white-space: normal;
+  }
+  /* Grows instead of cutting its words off when the text is very large. */
+  .button-large {
+    height: auto;
+    min-height: var(--cf-size-control-lg);
+    padding-block: 4px;
+    white-space: normal;
+    font: var(--cf-type-button);
+  }
+  /* Links are ink like the text around them, so they need the line. */
+  .button-text {
+    height: auto;
+    min-height: var(--cf-size-control-md);
+    padding-inline: 0;
+    white-space: normal;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .button:disabled {
+    border-color: var(--cf-color-border-default);
+  }
+  .action-bar {
+    gap: var(--cf-spacing-sm);
+    padding-top: var(--cf-spacing-md);
+    border-top: var(--cf-stroke-bar) solid var(--cf-color-border-bar);
+  }
+  .submit-bottom {
+    border-top: var(--cf-stroke-bar) solid var(--cf-color-border-bar);
+    background: var(--cf-color-bg-default);
+  }
+  .submit-bottom .action-bar {
+    border-top: none;
+  }
+  .still-needed {
+    background: var(--cf-color-bg-sunken);
+  }
+  @media (min-width: 37.5em) {
+    .shell-content .action-bar {
+      border-top: none;
+    }
+    /* Why a button is off goes above it, not beside it. */
+    .shell-content .action-bar > p {
+      flex: 1 0 100%;
+    }
+    .shell-content .submit-bottom .action-bar {
+      padding: var(--cf-spacing-md) 0 var(--cf-spacing-lg);
+    }
+    .submit-columns-send {
+      flex-direction: column-reverse;
+    }
+  }
+
+  /* ---- Bump-board rule: 12 px of ink with a tick cut from its top edge every 12 px ---------- */
+
+  .screen:has(.submit-bottom, .submit-columns) .unit-fields::after,
+  .standing-numbers::after,
+  .review-claim::after {
+    --rule: var(--cf-color-gauge-value);
+    --notch: var(--cf-color-bg-default);
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: var(--cf-size-frame);
+    background:
+      linear-gradient(var(--rule), var(--rule)) 0 0 / 14px 100% no-repeat,
+      linear-gradient(var(--rule), var(--rule)) 100% 0 / 8px 100% no-repeat,
+      linear-gradient(90deg, var(--notch) 2px, transparent 2px) 19px 0 / var(--cf-size-frame-tick) 6px repeat-x,
+      var(--rule);
+  }
+  .standing-numbers::after {
+    --rule: var(--cf-color-gauge-value-on-strong);
+    --notch: var(--cf-color-bg-strong);
+  }
+
+  /* Stops growing before AM or PM would be cut off. */
+  .field-input[type="datetime-local"] {
+    font-size: min(1.0625rem, 7vw);
+  }
+  .field-input::placeholder {
+    font-size: min(1em, 7vw);
+  }
+
+  /* ---- Weight and length -------------------------------------------------------------------- */
+
+  .weight-input,
+  .length-input {
+    gap: var(--cf-spacing-md);
+  }
+  .segmented {
+    gap: 0;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+  }
+  .segmented-option {
+    min-height: var(--cf-size-control-md);
+    border: var(--cf-stroke-hairline) solid var(--cf-color-border-default);
+    border-radius: 0;
+    background: var(--cf-color-bg-sunken);
+    font: var(--cf-type-body);
+  }
+  /* A thick bar under the picked one, so the choice never rests on color alone. */
+  .segmented-option[aria-checked="true"] {
+    padding-top: 5px;
+    border: var(--cf-stroke-field) solid var(--cf-color-border-selected);
+    border-bottom-width: 6px;
+    background: var(--cf-color-bg-default);
+    font: var(--cf-type-body-strong);
+  }
+  .segmented-option:focus-visible {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Two boxes share the line between them, and go one under the other when the text is so large
+     that a number wouldn't fit in half the width. */
+  .unit-fields {
+    position: relative;
+    flex-wrap: wrap;
+    gap: 0;
+    padding-top: var(--cf-stroke-field);
+    padding-left: var(--cf-stroke-field);
+  }
+  .unit-field {
+    flex: 1 1 8.5rem;
+    align-items: baseline;
+    height: auto;
+    min-height: 72px;
+    margin-top: calc(-1 * var(--cf-stroke-field));
+    margin-left: calc(-1 * var(--cf-stroke-field));
+    padding: var(--cf-spacing-sm) var(--cf-spacing-lg) 0;
+    border-color: var(--cf-color-border-selected);
+    border-radius: 0;
+  }
+  .unit-field:focus-within,
+  .unit-field.is-invalid {
+    padding: var(--cf-spacing-sm) var(--cf-spacing-lg) 0;
+    border: var(--cf-stroke-field) solid var(--cf-color-border-selected);
+  }
+  /* On the entry form the boxes stand on the bump board's ruled edge. */
+  .screen:has(.submit-bottom, .submit-columns) .unit-fields {
+    padding-bottom: var(--cf-size-frame);
+  }
+  .screen:has(.submit-bottom, .submit-columns) .unit-field {
+    border-bottom: none;
+  }
+  .unit-field:focus-within {
+    position: relative;
+    z-index: 1;
+  }
+  .unit-field.is-invalid {
+    border-color: var(--cf-color-border-danger);
+    box-shadow: inset 0 0 0 1px var(--cf-color-border-danger);
+  }
+  .unit-field.is-invalid:focus-within {
+    box-shadow:
+      inset 0 0 0 1px var(--cf-color-border-danger),
+      var(--cf-focus-ring);
+  }
+  .unit-field-input {
+    height: 3.5rem;
+    font: var(--cf-type-number-large);
+    font-variant-numeric: var(--cf-type-number-large-figures);
+    text-align: right;
+  }
+  .unit-field > .t-callout-strong {
+    color: var(--cf-color-text-default);
+    font: var(--cf-type-number-unit);
+  }
+  .eighths-button {
+    align-items: center;
+    padding: var(--cf-spacing-sm) var(--cf-spacing-md) var(--cf-spacing-sm) var(--cf-spacing-lg);
+  }
+  .eighths-button > .t-number-row {
+    font: var(--cf-type-number-large);
+  }
+  @media (max-width: 22.4375em) {
+    .unit-field:not(:only-child) {
+      padding-inline: var(--cf-spacing-sm);
+    }
+  }
+  .length-preview:not(:empty) {
+    padding: 0;
+    background: none;
+  }
+
+  /* ---- Lists of choices: rows across the screen with a line under each ---------------------- */
+
+  .species-picker {
+    gap: 0;
+    margin-inline: calc(-1 * var(--bleed));
+  }
+  .species-picker legend {
+    margin-bottom: var(--cf-spacing-sm);
+    padding: 0 var(--bleed);
+  }
+  .eighths-options {
+    gap: 0;
+    margin-inline: calc(-1 * var(--cf-spacing-lg));
+  }
+  .species-option,
+  .species-option.is-selected {
+    min-height: 56px;
+    padding: 0 var(--cf-spacing-lg);
+    border: none;
+    border-bottom: var(--cf-stroke-hairline) solid var(--cf-color-border-default);
+    border-radius: 0;
+  }
+  legend + .species-option {
+    border-top: var(--cf-stroke-hairline) solid var(--cf-color-border-default);
+  }
+  .species-option > .t-headline {
+    font: var(--cf-type-body);
+  }
+  .species-option.is-selected > .t-headline {
+    font: var(--cf-type-body-strong);
+  }
+  /* The hidden radio or tick box fills its row, so the browser scrolls the whole row into view. */
+  .species-option,
+  .check-row {
+    position: relative;
+  }
+  .species-option > .visually-hidden,
+  .check-row > .visually-hidden {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+  }
+  /* The row touches the screen's edges, so its ring is drawn inside. */
+  .species-option:has(input:focus-visible) {
+    box-shadow: inset 0 0 0 3px var(--cf-color-border-focus);
+  }
+
+  /* ---- Chips -------------------------------------------------------------------------------- */
+
+  .status-chip {
+    padding: 2px var(--cf-spacing-sm) 2px 6px;
+    border-radius: var(--cf-radius-chip);
+  }
+  /* "In best 5" is a mark, not a status: ink on the page's own color. */
+  .status-chip-selected {
+    background: var(--cf-color-bg-default);
+  }
+
+  /* A tournament's or the leaderboard's state is a square tag. Amber is Pending's, so Closed and
+     Draft are gray. */
+  .event-status,
+  .live-badge {
+    min-height: 26px;
+    margin-top: 2px;
+    padding: 2px var(--cf-spacing-sm);
+    border: var(--cf-stroke-hairline) solid var(--cf-color-border-neutral);
+    border-radius: var(--cf-radius-chip);
+    background: var(--cf-color-bg-neutral);
+    color: var(--cf-color-text-neutral);
+  }
+  .event-status-live,
+  .live-badge-live {
+    border: 2px solid var(--cf-color-border-success);
+    background: var(--cf-color-bg-default);
+    color: var(--cf-color-text-success);
+  }
+  .live-badge-reconnecting {
+    border: 2px dashed var(--cf-color-border-warning);
+    background: var(--cf-color-bg-default);
+    color: var(--cf-color-text-warning);
+  }
+  .role-tag {
+    padding: 1px 6px;
+    background: var(--cf-color-bg-default);
+  }
+
+  /* ---- Lists of things to open: ruled rows, edge to edge --------------------------------------- */
+
+  .tournament-card {
+    width: auto;
+    margin-inline: calc(-1 * var(--bleed));
+    padding: var(--cf-spacing-md) var(--inset);
+    border: none;
+    border-bottom: var(--cf-stroke-hairline) solid var(--cf-color-border-divider);
+    border-radius: 0;
+  }
+  .tournament-card:active {
+    background: var(--cf-color-bg-sunken);
+  }
+  .tournament-card:focus-visible {
+    box-shadow: inset 0 0 0 3px var(--cf-color-border-focus);
+  }
+  .tournament-card-body {
+    flex-flow: row wrap;
+    gap: var(--cf-spacing-2xs) var(--cf-spacing-md);
+  }
+  .tournament-card-body > * {
+    flex: 1 0 100%;
+    order: 2;
+  }
+  /* The tag goes under the name when the text is too large for both on a line. */
+  .tournament-card-body > .t-headline {
+    flex: 1 1 5em;
+    min-width: 0;
+    order: 0;
+    font: var(--cf-type-title);
+    letter-spacing: var(--cf-type-title-spacing);
+    text-transform: var(--cf-type-title-case);
+    overflow-wrap: break-word;
+  }
+  .tournament-card-body > .event-status {
+    flex: none;
+    order: 1;
+  }
+  .tournament-card-body > .t-footnote {
+    font: var(--cf-type-callout);
+  }
+  .tournament-card-body > .t-callout-strong {
+    font: var(--cf-type-body-strong);
+  }
+
+  .list-link {
+    min-height: 62px;
+    padding-block: 10px;
+  }
+  .list-link:active {
+    background: none;
+  }
+  .list-link .t-footnote {
+    font: var(--cf-type-callout);
+  }
+  .tournament-list .list-links {
+    margin-inline: calc(-1 * var(--bleed));
+  }
+  .tournament-list .list-link {
+    padding-inline: var(--inset);
+  }
+  .tournament-list .list-link:focus-visible {
+    box-shadow: inset 0 0 0 3px var(--cf-color-border-focus);
+  }
+  @media (min-width: 37.5em) {
+    .shell-content .list-links {
+      padding: 0;
+      border: none;
+      border-radius: 0;
+    }
+    .shell-content .list-link:last-child {
+      border-bottom: var(--cf-stroke-hairline) solid var(--cf-color-border-divider);
+    }
+  }
+  .tournament-list > div:not([class]) {
+    padding-top: var(--cf-spacing-sm);
+  }
+  .tournament-list > p {
+    padding-top: var(--cf-spacing-lg);
+  }
+
+  /* ---- Facts: a label and its answer on a ruled line ------------------------------------------ */
+
+  .card-sunken {
+    gap: 0;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+  }
+  .fact {
+    flex-wrap: wrap;
+    gap: 0 var(--cf-spacing-md);
+  }
+  .fact dd {
+    flex: 1 1 8em;
+  }
+  .card-sunken > .fact {
+    padding-block: 9px;
+    border-bottom: var(--cf-stroke-hairline) solid var(--cf-color-border-divider);
+    font: var(--cf-type-body);
+  }
+  .card-sunken > .fact dd {
+    font: var(--cf-type-body-strong);
+  }
+
+  /* ---- Nothing here yet ------------------------------------------------------------------------ */
+
+  .empty-state {
+    align-items: flex-start;
+    gap: var(--cf-spacing-sm);
+    padding: var(--cf-spacing-2xl) 0 var(--cf-spacing-sm);
+    text-align: left;
+  }
+  .empty-state-badge {
+    display: none;
+  }
+  .empty-state .button {
+    margin-top: var(--cf-spacing-sm);
+  }
+  .empty-state .button-text {
+    align-self: flex-start;
+  }
+
+  /* ---- Your place and your standing: the black band and its huge numbers ----------------------- */
+
+  .number-suffix,
+  .number-unit {
+    font: var(--cf-type-number-unit);
+  }
+  /* "14 lb 14.3" is one number: its spaces are as small as the unit between them. */
+  .t-number-display:has(.number-unit),
+  .t-number-large:has(.number-unit),
+  .t-number-row:has(.number-unit) {
+    word-spacing: -0.12em;
+  }
+  .your-place,
+  .tournament-standing {
+    margin-inline: calc(-1 * var(--bleed));
+    padding: 10px var(--inset);
+    border-radius: 0;
+    background: var(--cf-color-bg-strong);
+    color: var(--cf-color-text-on-strong);
+  }
+  .your-place .t-secondary,
+  .tournament-standing .t-secondary {
+    color: var(--cf-color-text-on-strong);
+  }
+  .your-place .t-number-large,
+  .tournament-standing .t-number-large {
+    font: var(--cf-type-number-display);
+    font-variant-numeric: var(--cf-type-number-display-figures);
+  }
+  /* With very large text on a narrow phone the big numbers stop growing before they'd be cut off. */
+  .your-place .t-number-large,
+  .tournament-standing .t-number-large,
+  .catch-summary .t-number-display {
+    font-size: min(4.75rem, 26vw);
+  }
+  /* A long total breaks after its pounds before anything is cut off. */
+  .your-place,
+  .standing-numbers {
+    white-space: normal;
+  }
+  /* The unit has no space before it, so it stays with the ounces. */
+  .standing-total {
+    display: block;
+    text-align: right;
+  }
+  .standing-total > .number-unit {
+    margin-left: 6px;
+  }
+  /* Pounds and ounces are long: a little smaller, so they stay beside the place. */
+  @media (max-width: 37.4375em) {
+    .your-place:has(.t-number-large .number-unit) .t-number-large {
+      font-size: min(4.25rem, 26vw);
+    }
+  }
+  .your-place .number-suffix,
+  .tournament-standing .number-suffix {
+    margin-left: 2px;
+    font-size: 0.5em;
+  }
+  .your-place h2,
+  .tournament-standing h2 {
+    font: var(--cf-type-callout-strong);
+  }
+  .your-place .number-unit,
+  .tournament-standing .number-unit {
+    font: var(--cf-type-number-unit);
+  }
+
+  .tournament-standing {
+    gap: 6px;
+    padding-bottom: var(--cf-spacing-lg);
+  }
+  .standing-numbers {
+    position: relative;
+    flex-wrap: wrap;
+    padding-bottom: calc(var(--cf-size-frame) + 6px);
+  }
+  .tournament-standing > .t-callout {
+    font: var(--cf-type-body);
+  }
+  .tournament-standing .standing-numbers + .t-callout {
+    padding-top: 6px;
+  }
+  /* A white button on the black band: its icon stays dark. */
+  .tournament-standing .button-secondary {
+    border-color: var(--cf-color-bg-default);
+  }
+  .tournament-standing .button-secondary:focus-visible {
+    box-shadow:
+      0 0 0 2px var(--cf-color-bg-strong),
+      0 0 0 5px var(--cf-color-border-focus-on-strong);
+  }
+
+  /* ---- Tournament page (EVT-02) ------------------------------------------------------------------ */
+
+  .tournament-withdraw {
+    padding-top: var(--cf-spacing-lg);
+  }
+  /* Join or Rejoin in the page, from 600 px (responsive.css): clear of the line or band above it. */
+  .tournament-enter {
+    padding-block: var(--cf-spacing-lg) var(--cf-spacing-xs);
+  }
+  .tournament-rules {
+    padding-top: var(--cf-spacing-xs);
+  }
+  .org-section {
+    gap: 0;
+  }
+  @media (min-width: 64em) {
+    .tournament-grid {
+      grid-template-columns: minmax(0, 1fr) 25rem;
+      grid-auto-flow: row dense;
+    }
+    .page-bands .tournament-grid {
+      align-content: start;
+      column-gap: 4rem;
+    }
+    .tournament-grid > .banner,
+    .tournament-grid > .tournament-standing {
+      grid-column: 1 / -1;
+    }
+    .tournament-grid > .tournament-facts {
+      grid-row: auto / span 4;
+      gap: var(--cf-spacing-sm);
+      padding-top: var(--cf-spacing-2xl);
+    }
+    .tournament-grid > .tournament-links {
+      padding-top: var(--cf-spacing-lg);
+    }
+    .tournament-grid > .org-section {
+      padding-top: var(--cf-spacing-xl);
+    }
+    .tournament-grid .group-heading {
+      margin-inline: 0;
+      padding-inline: var(--cf-spacing-sm);
+    }
+    .tournament-standing {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      column-gap: 4rem;
+    }
+    .tournament-standing > * {
+      grid-column: 1;
+    }
+    .standing-numbers {
+      gap: 4rem;
+      min-width: 25rem;
+    }
+    .tournament-standing > .tournament-standing-action {
+      grid-column: 2;
+      grid-row: 1 / span 3;
+      align-self: center;
+      justify-self: end;
+      padding-top: 0;
+    }
+  }
+
+  /* ---- Leaderboard (LB-01) ------------------------------------------------------------------------ */
+
+  .your-place {
+    align-items: flex-start;
+    gap: 0 var(--cf-spacing-sm);
+    padding-block: var(--cf-spacing-sm) var(--cf-spacing-xs);
+  }
+  .your-place-place,
+  .your-place-total {
+    gap: var(--cf-spacing-2xs);
+  }
+  .your-place-total {
+    flex-direction: column-reverse;
+    margin-left: auto;
+    text-align: right;
+  }
+  .your-place-total > .t-footnote {
+    font: var(--cf-type-callout);
+  }
+  .leaderboard-status {
+    padding: var(--cf-spacing-lg) 0;
+  }
+  .leaderboard-columns {
+    gap: 0;
+    margin-inline: calc(-1 * var(--bleed));
+    padding: 4px var(--inset);
+    background: var(--cf-color-bg-sunken);
+  }
+  .leaderboard-columns-place {
+    min-width: 3.375rem;
+    padding-right: 6px;
+  }
+  .leaderboard-rows {
+    margin-inline: calc(-1 * var(--bleed));
+    container-type: inline-size;
+  }
+
+  /* The place, the name and the total share the first line; the detail runs under the last two.
+     The place's column is as wide as "T-2" needs, and wider only for a longer one, such as "T-12". */
+  .leaderboard-row {
+    display: grid;
+    grid-template-columns: minmax(3.375rem, min-content) minmax(0, 1fr) auto;
+    align-content: start;
+    align-items: start;
+    gap: 0;
+    min-height: 74px;
+    padding: 8px var(--inset) 13px;
+  }
+  .leaderboard-row:has(.gauge) {
+    border-bottom: none;
+  }
+  .leaderboard-row-place {
+    grid-row: 1 / span 2;
+    flex-flow: row-reverse wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0 3px;
+    width: auto;
+    white-space: nowrap;
+  }
+  .leaderboard-row > .leaderboard-row-place {
+    padding-right: 6px;
+  }
+  .leaderboard-row-angler {
+    display: contents;
+  }
+  .leaderboard-row-name {
+    gap: 3px var(--cf-spacing-sm);
+    padding: 5px var(--cf-spacing-sm) 0 0;
+    overflow-wrap: anywhere;
+  }
+  .leaderboard-row-name > .t-headline {
+    font: var(--cf-type-headline);
+  }
+  .leaderboard-row-pending {
+    padding-top: 0;
+  }
+  .leaderboard-row-name .status-chip {
+    padding-block: 1px;
+  }
+  .leaderboard-row-detail {
+    grid-row: 2;
+    grid-column: 2 / -1;
+  }
+  .leaderboard-row-total {
+    grid-row: 1;
+    grid-column: 3;
+  }
+  .leaderboard-table .table-link {
+    font: var(--cf-type-headline);
+  }
+  .leaderboard-row-total .number-unit,
+  .leaderboard-table-total .number-unit {
+    font: var(--cf-type-body);
+  }
+  .leaderboard-row:focus-visible {
+    box-shadow: inset 0 0 0 3px var(--cf-color-border-focus);
+  }
+
+  /* Your own row is the black band, with everything on it turned over. */
+  .leaderboard-row.is-you {
+    border-left: none;
+    background: var(--cf-color-bg-strong);
+    color: var(--cf-color-text-on-strong);
+  }
+  .leaderboard-row.is-you > * .t-secondary,
+  .leaderboard-row.is-you .number-unit {
+    color: var(--cf-color-text-on-strong-secondary);
+  }
+  .is-you .role-tag {
+    border-color: var(--cf-color-text-on-strong);
+    background: none;
+    color: var(--cf-color-text-on-strong);
+  }
+  .leaderboard-row.is-you:focus-visible {
+    box-shadow: inset 0 0 0 3px var(--cf-color-border-focus-on-strong);
+  }
+
+  /* With very large text the place and total keep the first line to themselves, and pounds and
+     ounces take a line each when they don't fit beside the place. */
+  @container (max-width: 17em) {
+    .leaderboard-row {
+      grid-template-columns: auto minmax(0, 1fr);
+      column-gap: var(--cf-spacing-sm);
+    }
+    .leaderboard-row-place {
+      grid-row: auto;
+      width: auto;
+    }
+    .leaderboard-row-total {
+      display: block;
+      grid-column: 2;
+      text-align: right;
+      white-space: normal;
+    }
+    .leaderboard-row-total > .number-unit {
+      margin-left: var(--cf-spacing-2xs);
+    }
+    .leaderboard-row-name,
+    .leaderboard-row-detail {
+      grid-row: auto;
+      grid-column: 1 / -1;
+    }
+  }
+
+  /* The gauge: a stop at zero, then the angler's total against the leader's. A tick is a round
+     number of pounds or inches (lib/gauge.ts). What's missing is a thin line. */
+  .gauge {
+    --gauge-value: 0;
+    --gauge-tick: 1;
+    --rule: var(--cf-color-gauge-value);
+    --rest: var(--cf-color-gauge-rest);
+    --notch: var(--cf-color-bg-default);
+    --tick: calc(var(--gauge-tick) * 100%);
+    position: absolute;
+    inset: auto var(--inset) 3px;
+    height: var(--cf-size-gauge);
+    background: linear-gradient(var(--rule), var(--rule)) 0 0 / 4px 100% no-repeat;
+  }
+  .is-you .gauge {
+    --rule: var(--cf-color-gauge-value-on-strong);
+    --rest: var(--cf-color-gauge-rest-on-strong);
+    --notch: var(--cf-color-bg-strong);
+  }
+  .gauge::before {
+    content: "";
+    position: absolute;
+    inset: 1.5px 0 0 6px;
+    background:
+      linear-gradient(var(--rest), var(--rest)) 0 100% / 100% 1.5px no-repeat,
+      repeating-linear-gradient(90deg, transparent 0 calc(var(--tick) - 1.5px), var(--rest) calc(var(--tick) - 1.5px) var(--tick));
+  }
+  .gauge-value {
+    --tick: calc(var(--gauge-tick) / var(--gauge-value) * 100%);
+    position: absolute;
+    inset: 0 auto 0 6px;
+    width: calc((100% - 6px) * var(--gauge-value));
+    border-right: none;
+    background:
+      repeating-linear-gradient(90deg, transparent 0 calc(var(--tick) - 1.5px), var(--notch) calc(var(--tick) - 1.5px) var(--tick)) 0 0 / 100% 3.5px no-repeat,
+      var(--rule);
+    box-shadow: 2px 0 0 var(--notch);
+  }
+
+  @media (min-width: 37.5em) {
+    .shell-content .leaderboard-columns {
+      display: flex;
+    }
+    .shell-content .leaderboard-rows {
+      overflow: visible;
+      border: none;
+      border-radius: 0;
+    }
+  }
+  @media (min-width: 64em) {
+    .leaderboard-summary {
+      display: flex;
+      align-items: center;
+      gap: var(--cf-spacing-3xl) 4rem;
+      margin-inline: calc(-1 * var(--bleed));
+      padding: var(--cf-spacing-md) var(--inset) var(--cf-spacing-sm);
+      background: var(--cf-color-bg-strong);
+      color: var(--cf-color-text-on-strong);
+    }
+    .leaderboard-summary > .your-place {
+      flex: 1;
+      flex-wrap: nowrap;
+      justify-content: flex-start;
+      gap: 4.5rem;
+      margin: 0;
+      padding: 0;
+    }
+    .leaderboard-summary .your-place-total {
+      align-items: flex-start;
+      text-align: left;
+      margin-left: 0;
+    }
+    .leaderboard-summary .card {
+      justify-content: center;
+    }
+    .leaderboard-dates > .fact {
+      gap: var(--cf-spacing-xl);
+      padding-block: 3px;
+      border-bottom: none;
+      font: var(--cf-type-callout);
+    }
+    .leaderboard-dates > .fact dt {
+      width: 7rem;
+      color: var(--cf-color-text-on-strong-secondary);
+    }
+    .leaderboard-dates > .fact dd {
+      font: var(--cf-type-callout-strong);
+      text-align: left;
+    }
+    .leaderboard-rules .button-text {
+      color: var(--cf-color-text-on-strong);
+    }
+    .leaderboard-rules .button-text:active:not([aria-busy="true"]) {
+      background: none;
+    }
+    .leaderboard-rules .button-text:focus-visible {
+      box-shadow: 0 0 0 3px var(--cf-color-border-focus-on-strong);
+    }
+
+    .leaderboard-table-wrap {
+      margin-inline: calc(-1 * var(--bleed));
+      border: none;
+      border-radius: 0;
+    }
+    .leaderboard-table thead th {
+      padding-block: 5px;
+    }
+    .leaderboard-table tbody tr {
+      height: 58px;
+      border-top: none;
+    }
+    /* A name on two lines stays clear of the gauge. */
+    .leaderboard-table tbody tr:has(.gauge) > * {
+      padding-block: calc(var(--cf-size-gauge) + 5px);
+    }
+    .leaderboard-table tbody tr:not(:has(.gauge)) {
+      border-bottom: var(--cf-stroke-hairline) solid var(--cf-color-border-divider);
+    }
+    .leaderboard-table tbody tr:hover {
+      background: var(--cf-color-bg-sunken);
+    }
+    .leaderboard-table tbody tr:hover .gauge {
+      --notch: var(--cf-color-bg-sunken);
+    }
+    .leaderboard-table tbody tr.is-you,
+    .leaderboard-table tbody tr.is-you:hover {
+      background: var(--cf-color-bg-strong);
+      box-shadow: none;
+      color: var(--cf-color-text-on-strong);
+    }
+    .leaderboard-table tbody tr.is-you:hover .gauge {
+      --notch: var(--cf-color-bg-strong);
+    }
+    .leaderboard-table tbody tr.is-you .t-secondary {
+      color: var(--cf-color-text-on-strong-secondary);
+    }
+    .leaderboard-table tbody tr.is-you .table-link:focus-visible {
+      box-shadow: 0 0 0 3px var(--cf-color-border-focus-on-strong);
+    }
+    .leaderboard-table th:first-child,
+    .leaderboard-table td:first-child {
+      position: relative;
+      padding-left: var(--inset);
+    }
+    .leaderboard-table-chevron {
+      width: calc(24px + var(--inset));
+      padding-right: var(--inset) !important;
+    }
+    .leaderboard-table-place .leaderboard-row-place {
+      flex-flow: row-reverse;
+      justify-content: flex-end;
+      gap: 6px;
+      width: auto;
+      min-width: 70px;
+    }
+    .leaderboard-table .gauge {
+      right: auto;
+      left: var(--inset);
+    }
+  }
+
+  /* ---- Catches: My catches, an angler's catches, the judge's queue ----------------------------------- */
+
+  .catch-list-items,
+  .queue-list {
+    gap: 0;
+    margin-inline: calc(-1 * var(--bleed));
+  }
+  .catch-card {
+    padding: var(--cf-spacing-md) var(--inset);
+    border: none;
+    border-bottom: var(--cf-stroke-hairline) solid var(--cf-color-border-divider);
+    border-radius: 0;
+  }
+  .catch-card:focus-visible {
+    box-shadow: inset 0 0 0 3px var(--cf-color-border-focus);
+  }
+  .catch-card > img {
+    align-self: center;
+  }
+  .catch-card-thumb {
+    width: 84px;
+    height: 72px;
+  }
+  /* The number and its status share a line; what doesn't fit goes under. */
+  .catch-card-body {
+    flex-flow: row wrap;
+    align-items: center;
+    gap: var(--cf-spacing-2xs) var(--cf-spacing-md);
+  }
+  .catch-card-body > * {
+    flex: 1 0 100%;
+    order: 1;
+  }
+  .catch-card-body > .measurement,
+  .catch-card-body > .chips {
+    flex: none;
+    order: 0;
+    padding-top: 0;
+  }
+  .catch-card-body > .chips {
+    max-width: 100%;
+  }
+  .catch-card-body > .t-callout-strong {
+    font: var(--cf-type-body-strong);
+  }
+  .catch-card-body .number-unit {
+    font: var(--cf-type-body);
+  }
+  /* With very large text the photo and the arrow keep the first line to themselves. */
+  .catch-list-items,
+  .queue-list {
+    container-type: inline-size;
+  }
+  @container (max-width: 13em) {
+    .catch-card {
+      flex-wrap: wrap;
+      justify-content: space-between;
+    }
+    .catch-card > .catch-card-body {
+      flex: 1 0 100%;
+      order: 1;
+    }
+  }
+  .catch-card-reason {
+    color: var(--cf-color-text-default);
+    font: var(--cf-type-callout);
+  }
+  .fact dd {
+    overflow-wrap: anywhere;
+  }
+  .queue-card-thumb {
+    width: 64px;
+    height: 64px;
+  }
+  .flag-chip {
+    padding: 1px var(--cf-spacing-sm) 1px 6px;
+    border-color: var(--cf-color-border-selected);
+    border-radius: var(--cf-radius-chip);
+    background: var(--cf-color-bg-default);
+    color: var(--cf-color-text-default);
+  }
+  .angler-status {
+    padding-top: var(--cf-spacing-lg);
+  }
+  .angler-catches > .t-body,
+  .judging-home > .t-body,
+  .judge-queue-pane > .t-body {
+    padding-top: var(--cf-spacing-lg);
+  }
+  /* The list pane starts at the sidebar, so what isn't a row brings its own space. */
+  @media (min-width: 64em) {
+    .judge-queue-pane > :is(.t-body, .empty-state) {
+      padding-inline: var(--cf-spacing-3xl);
+    }
+  }
+
+  @media (min-width: 64em) {
+    /* The list runs from the sidebar to the line, the detail from the line to the window's edge. */
+    .shell-content .screen-wide:has(.catch-split) {
+      max-width: none;
+    }
+    .page-bands .catch-split {
+      column-gap: 0;
+      row-gap: 0;
+      grid-template-columns: 25rem minmax(0, 1fr);
+      align-content: start;
+      padding-bottom: 0;
+    }
+    .angler-subtitle {
+      margin-inline: calc(-1 * var(--bleed));
+      padding: 0 var(--inset) var(--cf-spacing-md);
+      border-bottom: var(--cf-stroke-bar) solid var(--cf-color-border-bar);
+    }
+    .catch-split-list {
+      top: 0;
+      margin: 0 0 0 calc(-1 * var(--bleed));
+      padding: 0;
+      scrollbar-gutter: auto;
+    }
+    .catch-split-detail {
+      min-height: calc(100dvh - 9rem);
+      margin-right: calc(-1 * var(--bleed));
+      padding: var(--cf-spacing-2xl) var(--cf-spacing-3xl) var(--cf-spacing-3xl);
+      border: none;
+      border-left: var(--cf-stroke-hairline) solid var(--cf-color-border-divider);
+      border-radius: 0;
+    }
+    .catch-split-detail > :not(.sheet-layer, .overlay-layer) {
+      --bleed: var(--cf-spacing-3xl);
+      --inset: var(--cf-spacing-3xl);
+      max-width: 60rem;
+    }
+    .catch-split-detail > :is(.banner, .reason-box) {
+      max-width: none;
+    }
+    .catch-split-detail > .banner:first-child {
+      margin-top: calc(-1 * var(--cf-spacing-2xl));
+    }
+    /* The open one: a gray row with the sidebar's black bar, and aria-current. */
+    .catch-card.is-selected {
+      padding: var(--cf-spacing-md) var(--inset);
+      border: none;
+      border-bottom: var(--cf-stroke-hairline) solid var(--cf-color-border-divider);
+      background: var(--cf-color-bg-selected);
+    }
+    .catch-card.is-selected::before {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 6px;
+      background: var(--cf-color-border-bar);
+    }
+    .catch-split-detail .catch-summary {
+      align-items: center;
+    }
+    .catch-split-detail .catch-summary .chips {
+      align-self: center;
+    }
+  }
+
+  /* One catch: its photo, its number, the facts. */
+  .photo-viewer-label {
+    left: 0;
+    bottom: 0;
+    max-width: 100%;
+    padding: 3px var(--cf-spacing-sm);
+    border: none;
+    border-radius: 0;
+    white-space: normal;
+  }
+  /* With very large text the words go under the photo instead of over the fish. */
+  .photo-viewer {
+    container-type: inline-size;
+  }
+  @container (max-width: 14em) {
+    .photo-viewer-photo {
+      height: auto;
+      padding-top: 200px;
+      background: none;
+    }
+    .photo-viewer-photo > img {
+      height: 200px;
+      background: var(--cf-color-bg-neutral);
+    }
+    .photo-viewer-label {
+      position: static;
+      align-self: stretch;
+      padding-inline: 0;
+    }
+  }
+  .photo-viewer-thumb,
+  .photo-viewer-thumb-image {
+    border-radius: var(--cf-radius-md);
+  }
+  .photo-viewer-thumb[aria-pressed="true"] {
+    font: var(--cf-type-footnote-strong);
+  }
+  /* A gap in the page's color, so the frame shows on a photo of any brightness. */
+  .photo-viewer-thumb[aria-pressed="true"] .photo-viewer-thumb-image:has(img) {
+    padding: 2px;
+    background: none;
+  }
+  /* A strip as wide as the page would crop these to slivers. */
+  @media (min-width: 37.5em) {
+    .photo-viewer-thumb {
+      flex: 0 1 7rem;
+    }
+    .photo-viewer-thumb-image {
+      height: 80px;
+    }
+  }
+  .catch-summary {
+    flex-flow: row wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 var(--cf-spacing-md);
+  }
+  .catch-summary .measurement {
+    gap: 6px;
+  }
+  .catch-summary .number-unit {
+    font: var(--cf-type-number-unit);
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  .catch-summary .t-number-display .number-unit {
+    color: var(--cf-color-text-secondary);
+  }
+  .catch-summary > .t-headline {
+    flex: 1 0 100%;
+    order: 1;
+  }
+  .catch-summary > .chips {
+    padding-top: 0;
+  }
+  .reason-box {
+    margin-inline: calc(-1 * var(--bleed));
+    padding: var(--cf-spacing-md) var(--inset);
+    border: none;
+    border-radius: 0;
+  }
+  .reason-box .t-secondary {
+    color: var(--cf-color-text-default);
+  }
+
+  .timeline-marker {
+    border-width: var(--cf-stroke-hairline);
+    border-radius: var(--cf-radius-chip);
+  }
+  .timeline-line {
+    width: 1px;
+    background: var(--cf-color-border-divider);
+  }
+  .timeline-body > .t-callout {
+    font: var(--cf-type-body);
+  }
+
+  /* A value that can't change right now: a fact with a lock. */
+  .locked-field {
+    padding: 9px 0;
+    border-bottom: var(--cf-stroke-hairline) solid var(--cf-color-border-divider);
+    border-radius: 0;
+    background: none;
+  }
+  .locked-field-text > .t-body {
+    font: var(--cf-type-body-strong);
+  }
+
+  .club-rules-items,
+  .withdraw-facts {
+    font: var(--cf-type-body);
+  }
+
+  /* ---- Judging (JDG-00 to JDG-05) --------------------------------------------------------------------- */
+
+  .page-bands .judging-home {
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+  }
+  .judging-section {
+    gap: 0;
+    margin-inline: calc(-1 * var(--bleed));
+    padding: var(--cf-spacing-lg) var(--inset);
+  }
+  .judging-section + .judging-section {
+    border-top: var(--cf-stroke-bar) solid var(--cf-color-border-bar);
+  }
+  .judging-section > .queue-list {
+    margin-top: var(--cf-spacing-md);
+    border-top: var(--cf-stroke-hairline) solid var(--cf-color-border-divider);
+  }
+  .judging-section > .button {
+    margin-top: var(--cf-spacing-lg);
+  }
+  @media (min-width: 37.5em) {
+    .shell-content .judging-section {
+      gap: 0 var(--cf-spacing-lg);
+      padding: var(--cf-spacing-md) var(--inset) 0;
+      border: none;
+      border-radius: 0;
+    }
+    .shell-content .judging-section + .judging-section {
+      border-top: var(--cf-stroke-bar) solid var(--cf-color-border-bar);
+    }
+    .shell-content .judging-section > .button {
+      grid-row: 1 / span 2;
+      margin-block: 0 var(--cf-spacing-md);
+    }
+    .shell-content .judging-section > .t-callout-strong {
+      grid-column: 1;
+      padding-bottom: var(--cf-spacing-md);
+    }
+    .judging-section > .queue-list {
+      margin-top: 0;
+    }
+  }
+
+  .judging-section-head {
+    flex-wrap: wrap;
+  }
+  .judging-section-head > h3 {
+    margin: 0;
+  }
+  .queue-card .status-chip,
+  .flag-chip {
+    max-width: 100%;
+    white-space: normal;
+  }
+
+  .judge-queue-head {
+    padding-bottom: var(--cf-spacing-md);
+  }
+  .judge-queue-head > .t-footnote {
+    font: var(--cf-type-callout);
+  }
+  .judge-queue-pane {
+    gap: 0;
+  }
+  /* Tabs across the page, the thick bar under the one that's open. */
+  .judge-queue-pane > .segmented {
+    margin-inline: calc(-1 * var(--bleed));
+  }
+  .judge-queue-pane .segmented-option {
+    border-inline-width: 0;
+    padding-inline: 4px;
+  }
+  .judge-queue-pane .segmented-option + .segmented-option {
+    border-left-width: var(--cf-stroke-hairline);
+  }
+  .judge-queue-pane .segmented-option[aria-checked="true"] {
+    padding-top: 0;
+    border: var(--cf-stroke-hairline) solid var(--cf-color-border-default);
+    border-width: 1px 0;
+    box-shadow: inset 0 -5px 0 0 var(--cf-color-border-bar);
+  }
+  .judge-queue-pane .segmented-option[aria-checked="true"] + .segmented-option,
+  .judge-queue-pane .segmented-option + .segmented-option[aria-checked="true"] {
+    border-left: var(--cf-stroke-hairline) solid var(--cf-color-border-default);
+  }
+  .judge-queue-pane .segmented-option:focus-visible {
+    box-shadow: inset 0 0 0 3px var(--cf-color-border-focus);
+  }
+
+  .review-photo > .t-callout-strong {
+    font: var(--cf-type-body-strong);
+  }
+  .code-word-card,
+  .code-word-card-both {
+    margin-inline: calc(-1 * var(--bleed));
+    padding: 10px var(--inset);
+    border: none;
+    border-radius: 0;
+    background: var(--cf-color-bg-sunken);
+  }
+  .code-word-card > .t-callout {
+    flex: 1;
+    font: var(--cf-type-body);
+  }
+  .code-word-card-word {
+    max-width: 60%;
+    padding: 6px var(--cf-spacing-lg);
+    border: var(--cf-stroke-field) solid var(--cf-color-border-selected);
+    background: var(--cf-color-bg-default);
+    font: var(--cf-type-code-word);
+  }
+  .code-word-card-both > .code-word-card-word {
+    max-width: 100%;
+  }
+  .review-checks {
+    gap: var(--cf-spacing-lg);
+  }
+  /* The claimed weight or length, on the ruled edge. */
+  .card-sunken > .review-claim {
+    position: relative;
+    align-items: flex-end;
+    padding: 0 0 calc(var(--cf-size-frame) + 4px);
+    border-bottom: none;
+  }
+  .review-claim > dt {
+    padding-bottom: 6px;
+    font: var(--cf-type-title-section);
+    letter-spacing: var(--cf-type-title-section-spacing);
+    text-transform: var(--cf-type-title-section-case);
+  }
+  .review-claim > .measurement {
+    justify-content: flex-end;
+    gap: 6px;
+  }
+  .review-pane-actions {
+    padding: var(--cf-spacing-lg) 0 var(--cf-spacing-xs);
+  }
+  .review-actions > .button-medium {
+    min-height: var(--cf-size-control-lg);
+  }
+  /* "Change decision…" needs more of the row than "Correct…". */
+  .review-actions-row > .button-large {
+    flex: 1 1 auto;
+    padding-inline: var(--cf-spacing-md);
+  }
+  .decision-summary {
+    padding-bottom: var(--cf-spacing-md);
+    border-bottom: var(--cf-stroke-hairline) solid var(--cf-color-border-divider);
+  }
+  .decision-summary > .t-callout {
+    font: var(--cf-type-body);
+  }
+  /* Beside the queue, the status is already next to the angler's name. */
+  .review-pane-head ~ .decision-summary > .status-chip {
+    display: none;
+  }
+  @media (min-width: 37.5em) {
+    .shell-content .review-content .review-checks {
+      display: flex;
+      align-items: stretch;
+    }
+  }
+  @media (min-width: 64em) {
+    .review-pane .review-checks {
+      display: flex;
+      align-items: stretch;
+    }
+    .review-pane .code-word-card:not(.code-word-card-both) {
+      flex-direction: row;
+      align-items: center;
+    }
+    .judge-split .judge-queue-pane {
+      top: 0;
+      margin: 0 0 0 calc(-1 * var(--bleed));
+      padding: 0;
+      scrollbar-gutter: auto;
+    }
+    .judge-split .judge-queue-pane > * {
+      --bleed: 0px;
+    }
+    .judge-split .catch-split-list {
+      margin: 0;
+    }
+  }
+
+  /* ---- Pairs of big numbers: Manage's counts and Profile's bests ------------------------------ */
+
+  .stat-tiles,
+  .best-tiles {
+    gap: 0;
+    border-top: var(--cf-stroke-bar) solid var(--cf-color-border-bar);
+    border-bottom: var(--cf-stroke-hairline) solid var(--cf-color-border-divider);
+  }
+  .stat-tile,
+  .best-tile {
+    gap: 0;
+    padding: var(--cf-spacing-md) 0;
+    border-radius: 0;
+    background: none;
+  }
+  .stat-tile + .stat-tile,
+  .best-tile + .best-tile {
+    padding-left: var(--cf-spacing-lg);
+    border-left: var(--cf-stroke-hairline) solid var(--cf-color-border-divider);
+  }
+  .stat-tile > .t-footnote {
+    font: var(--cf-type-callout);
+  }
+
+  /* ---- The organizer's screens (ORG-01 to ORG-10) --------------------------------------------- */
+
+  /* Forms read as one column, like every other form. */
+  @media (min-width: 64em) {
+    .shell-content .screen-wide:has(> .org-content) {
+      --column: 45rem;
+      max-width: calc(45rem + 2 * var(--cf-spacing-3xl));
+    }
+  }
+  .org-content {
+    gap: var(--cf-spacing-2xl);
+  }
+  .org-content > .banner:first-child {
+    margin-bottom: calc(-1 * var(--cf-spacing-sm));
+  }
+  .org-content > .org-section {
+    gap: var(--cf-spacing-md);
+  }
+  .org-section .t-headline,
+  .export-card .t-headline,
+  .checklist-card > .t-headline {
+    font: var(--cf-type-title-section);
+    letter-spacing: var(--cf-type-title-section-spacing);
+    text-transform: var(--cf-type-title-section-case);
+  }
+  .org-content > .action-bar {
+    margin-inline: calc(-1 * var(--bleed));
+  }
+  @media (max-width: 37.4375em) {
+    .org-content > .action-bar {
+      margin-bottom: calc(-1 * var(--cf-spacing-lg));
+    }
+  }
+
+  .event-form {
+    gap: 0;
+  }
+  .event-form > * + * {
+    margin-top: var(--cf-spacing-2xl);
+  }
+  .event-form > .org-section {
+    gap: var(--cf-spacing-xl);
+    margin-inline: calc(-1 * var(--bleed));
+    padding-inline: var(--bleed);
+  }
+  .event-form > .org-section > h2 {
+    margin-bottom: calc(-1 * var(--cf-spacing-sm));
+  }
+  .event-form > .org-section + .org-section {
+    padding-top: var(--cf-spacing-lg);
+    border-top: var(--cf-stroke-bar) solid var(--cf-color-border-bar);
+  }
+
+  .check-group {
+    gap: 0;
+  }
+  .check-group legend {
+    margin-bottom: var(--cf-spacing-sm);
+  }
+  .check-group > .check-row,
+  .check-group > .check-row.is-checked {
+    min-height: 56px;
+    margin-inline: calc(-1 * var(--bleed));
+    padding: 0 var(--inset);
+    border: none;
+    border-bottom: var(--cf-stroke-hairline) solid var(--cf-color-border-default);
+    border-radius: 0;
+  }
+  .check-group > legend + .check-row {
+    border-top: var(--cf-stroke-hairline) solid var(--cf-color-border-default);
+  }
+  .check-row.is-checked > .t-body {
+    font: var(--cf-type-body-strong);
+  }
+  .check-group > .check-row:has(input:focus-visible) {
+    box-shadow: inset 0 0 0 3px var(--cf-color-border-focus);
+  }
+  .check-group > .check-row ~ div {
+    margin-top: var(--cf-spacing-sm);
+  }
+  .check-box {
+    border-color: var(--cf-color-border-selected);
+  }
+
+  .entries-content {
+    gap: 0;
+  }
+  .entries-content > .t-footnote:first-child {
+    margin-bottom: var(--cf-spacing-md);
+    font: var(--cf-type-callout);
+  }
+  .entries-content > .banner {
+    margin-inline: 0;
+  }
+  .entry-list {
+    border-top: var(--cf-stroke-bar) solid var(--cf-color-border-bar);
+  }
+  /* From 600 px everything lines up with the title. */
+  @media (min-width: 37.5em) {
+    .entries-content > :not(.entry-list) {
+      margin-inline: 0;
+    }
+    .entry-row:not(.is-you) {
+      padding-inline: 0;
+    }
+    .entry-row.is-you {
+      width: calc(100% + 2 * var(--cf-spacing-lg));
+      margin-inline: calc(-1 * var(--cf-spacing-lg));
+    }
+  }
+  .entry-row:focus-visible {
+    box-shadow: inset 0 0 0 3px var(--cf-color-border-focus);
+  }
+  .entry-row-body > .t-footnote:not(.t-secondary) {
+    font: var(--cf-type-callout);
+  }
+  .entries-note {
+    margin-top: var(--cf-spacing-lg);
+  }
+
+  .checklist-card {
+    gap: 0;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+  }
+  .checklist {
+    gap: 0;
+    margin-top: var(--cf-spacing-sm);
+    border-top: var(--cf-stroke-hairline) solid var(--cf-color-border-divider);
+  }
+  .checklist-item {
+    padding: var(--cf-spacing-md) 0;
+    border-bottom: var(--cf-stroke-hairline) solid var(--cf-color-border-divider);
+  }
+  .checklist-item:has(> .checklist-fix) {
+    padding: 0;
+  }
+  .checklist-fix {
+    align-items: center;
+    padding: var(--cf-spacing-sm) 0;
+  }
+  .checklist-item .t-callout {
+    font: var(--cf-type-body);
+  }
+
+  .export-card {
+    padding: var(--cf-spacing-lg) 0 0;
+    border: none;
+    border-top: var(--cf-stroke-bar) solid var(--cf-color-border-bar);
+    border-radius: 0;
+  }
+  .banner + .export-card {
+    padding-top: 0;
+    border-top: none;
+  }
+  .hash-block {
+    margin-inline: calc(-1 * var(--bleed));
+    padding: var(--cf-spacing-md) var(--inset);
+    border-radius: 0;
+  }
+
+  .result-panel {
+    margin-inline: calc(-1 * var(--bleed));
+    padding: var(--cf-spacing-md) var(--inset) var(--cf-spacing-lg);
+    border-radius: 0;
+  }
+  .result-panel > .t-title-section {
+    font: var(--cf-type-title-large);
+  }
+
+  .species-list {
+    border-top: var(--cf-stroke-hairline) solid var(--cf-color-border-divider);
+  }
+
+  /* ---- Profile (PRF-01) ------------------------------------------------------------------------- */
+
+  .page-bands .profile-section {
+    margin-inline: calc(-1 * var(--bleed));
+    padding: var(--cf-spacing-lg) var(--inset) var(--cf-spacing-2xl);
+    border-top: var(--cf-stroke-bar) solid var(--cf-color-border-bar);
+  }
+  .identity-card {
+    padding: var(--cf-spacing-lg) 0;
+    border-radius: 0;
+    background: none;
+  }
+  .identity-card:has(.identity-roles) {
+    align-items: flex-start;
+  }
+  .monogram {
+    border-radius: var(--cf-radius-md);
+    font: var(--cf-type-title-section);
+  }
+  .role-tag {
+    max-width: 100%;
+    white-space: normal;
+    padding: 1px var(--cf-spacing-sm);
+    border-radius: var(--cf-radius-chip);
+    background: none;
+  }
+  .best-tiles {
+    margin-top: var(--cf-spacing-xs);
+  }
+  /* The two bests share a row while each number fits its half; if not, one goes above the other.
+     Both tiles carry the line and the space on their left, and the clip hides them at the row's start.
+     The first one's lower line lies on the box's own until the tiles are stacked. */
+  .best-tiles {
+    --lead: calc(var(--cf-spacing-lg) + var(--cf-stroke-hairline));
+    flex-wrap: wrap;
+    margin-left: calc(-1 * var(--lead));
+    clip-path: inset(0 0 0 var(--lead));
+  }
+  .best-tile,
+  .best-tile + .best-tile {
+    flex: 1 1 50%;
+    min-width: min-content;
+    padding-left: var(--cf-spacing-lg);
+    border-left: var(--cf-stroke-hairline) solid var(--cf-color-border-divider);
+  }
+  .best-tile:first-child {
+    margin-bottom: calc(-1 * var(--cf-stroke-hairline));
+    border-bottom: var(--cf-stroke-hairline) solid var(--cf-color-border-divider);
+  }
+  /* On the smallest phones and with large text they always stack, and a number may take two lines. */
+  .profile-section-stats {
+    container-type: inline-size;
+  }
+  @container (max-width: 20em) {
+    .best-tile,
+    .best-tile + .best-tile {
+      flex-basis: 100%;
+    }
+    .best-value {
+      flex-wrap: wrap;
+      white-space: normal;
+    }
+  }
+  .best-tile > .t-footnote-strong {
+    font: var(--cf-type-callout-strong);
+  }
+  .best-value > .t-callout {
+    font: var(--cf-type-body);
+  }
+  .best-tile > .t-footnote {
+    overflow-wrap: anywhere;
+  }
+
+  .stats-chart {
+    gap: var(--cf-spacing-lg);
+    margin-top: var(--cf-spacing-xs);
+  }
+  .chart-chip {
+    padding: 0 var(--cf-spacing-sm);
+    border-color: var(--cf-color-border-selected);
+    border-radius: var(--cf-radius-md);
+    font: var(--cf-type-callout-strong);
+  }
+  .chart-card {
+    padding: 0;
+    border-radius: 0;
+    background: none;
+  }
+  .chart-card-title > .t-headline {
+    font: var(--cf-type-body-strong);
+  }
+  @media (max-width: 37.4375em) {
+    .chart-chip {
+      flex: 1 1 auto;
+    }
+  }
+  .plot-bar {
+    height: 16px;
+    border-radius: 0;
+  }
+  .plot-column-bar {
+    width: 36px;
+    border-radius: 0;
+  }
+  .plot-grid {
+    background: var(--cf-color-border-divider);
+  }
+  .plot-value {
+    padding-inline: 3px;
+    background: var(--cf-color-bg-default);
+  }
+  /* The gap around each point is the page's color, now that the chart sits on the page. */
+  .plot-line circle:first-child {
+    fill: var(--cf-color-bg-default);
+  }
+  .chart-table {
+    gap: 0;
+  }
+  .chart-table > .fact {
+    padding: var(--cf-spacing-sm) 0;
+    border-bottom: var(--cf-stroke-hairline) solid var(--cf-color-border-divider);
+  }
+
+  .card-sunken.status-counts {
+    margin-top: var(--cf-spacing-sm);
+    border-top: var(--cf-stroke-hairline) solid var(--cf-color-border-divider);
+  }
+  .status-counts-total {
+    flex-wrap: wrap;
+    align-items: center;
+    padding: var(--cf-spacing-sm) 0;
+  }
+  .status-counts-total > .t-callout {
+    font: var(--cf-type-body);
+  }
+  .status-counts-total > .t-number-row {
+    font: var(--cf-type-number-large);
+  }
+  .status-counts-by {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+    gap: 0 var(--cf-spacing-2xl);
+  }
+  .status-counts-by li {
+    justify-content: flex-start;
+    gap: var(--cf-spacing-sm);
+    padding: var(--cf-spacing-sm) 0;
+    border-top: var(--cf-stroke-hairline) solid var(--cf-color-border-divider);
+  }
+  .status-counts-by .t-callout-strong {
+    font: var(--cf-type-body-strong);
+  }
+  .status-counts-facts {
+    gap: 0;
+  }
+  .status-counts-facts > .fact {
+    padding: var(--cf-spacing-sm) 0;
+    border-bottom: var(--cf-stroke-hairline) solid var(--cf-color-border-divider);
+    font: var(--cf-type-body);
+  }
+  .status-counts-facts > .fact > dt {
+    flex: 0 1 auto;
+  }
+  .status-counts-facts > .fact > dd {
+    font: var(--cf-type-body-strong);
+  }
+  .profile-units > .t-headline {
+    font: var(--cf-type-callout-strong);
+  }
+
+  /* ---- Signed out (AUTH-01 to AUTH-03, SYS-04a): lake 1 behind the whole screen ------------------- */
+
+  .auth-lake {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .auth-lake > .lake {
+    position: absolute;
+    top: 49%;
+    left: 61%;
+    height: max(70%, 460px);
+    transform: translate(-50%, -50%) rotate(22deg);
+  }
+  .auth-lake ~ .screen {
+    position: relative;
+    z-index: 1;
+  }
+  .auth-lake ~ .screen .brand {
+    align-items: flex-start;
+    gap: var(--cf-spacing-sm);
+    padding: var(--cf-spacing-md) 0 0;
+    text-align: left;
+  }
+  .auth-lake ~ .screen .screen-content {
+    gap: var(--cf-spacing-lg);
+  }
+  .auth-lake ~ .screen .nav-bar {
+    background: none;
+  }
+  /* Words over the lake's lines are ink, never gray. */
+  .auth-lake ~ .screen .t-secondary,
+  .auth-lake ~ .screen .field-help:not(.is-error) {
+    color: var(--cf-color-text-default);
+  }
+  .auth-lake ~ .screen .t-title-section {
+    font: var(--cf-type-title);
+    letter-spacing: var(--cf-type-title-spacing);
+  }
+  .auth-lake ~ .screen .t-title-large {
+    font: var(--cf-type-title-section);
+    letter-spacing: var(--cf-type-title-section-spacing);
+  }
+  .auth-lake ~ .screen .field-input[autocomplete="one-time-code"] {
+    padding-block: 0;
+    font: var(--cf-type-number-row);
+    letter-spacing: 0.1em;
+  }
+  .auth-lake ~ .screen .empty-state {
+    padding-top: var(--cf-spacing-lg);
+  }
+  .auth-lake ~ .screen .action-bar {
+    border-top: none;
+    background: none;
+  }
+  @media (max-width: 37.4375em) {
+    /* The button sits at the bottom, and after the form when the form is longer than the screen. */
+    .auth-lake ~ .screen .action-bar {
+      position: static;
+    }
+    /* Nothing hides the build line behind a bar with no background. */
+    #root:has(.auth-lake ~ .screen .action-bar) footer {
+      display: none;
+    }
+  }
+  @media (min-width: 37.5em) {
+    #root:has(.auth-lake) footer {
+      position: relative;
+      z-index: 1;
+    }
+    /* Turned to run across the window, behind the card. */
+    .auth-lake > .lake {
+      top: 50%;
+      left: 50%;
+      height: max(112vw, 100vh);
+      transform: translate(-50%, -50%) rotate(-32deg);
+    }
+    .auth-lake ~ .screen {
+      border: var(--cf-stroke-field) solid var(--cf-color-border-bar);
+      border-radius: 0;
+      background: var(--cf-color-bg-default);
+    }
+    .auth-lake ~ .screen .brand {
+      padding: 0 0 var(--cf-spacing-sm);
+    }
+    .auth-lake ~ .screen .nav-bar {
+      flex-direction: column;
+      align-items: flex-start;
+      padding: 0 0 var(--cf-spacing-sm);
+    }
+    .auth-lake ~ .screen .nav-bar-back {
+      margin-left: calc(-1 * var(--cf-spacing-sm));
+    }
+  }
+
+  /* ---- Proof photos ------------------------------------------------------------------------- */
+
+  .section-heading {
+    gap: 0;
+  }
+  .photo-slot {
+    gap: 0;
+  }
+  .photo-slot > .t-callout-strong {
+    margin-top: 6px;
+    font: var(--cf-type-body-strong);
+  }
+  .photo-slot-empty {
+    padding-block: var(--cf-spacing-md);
+    border-color: var(--cf-color-border-selected);
+    font: var(--cf-type-body-strong);
+  }
+  .photo-slot-empty > .t-callout-strong {
+    font: var(--cf-type-body-strong);
+  }
+  .drop-zone {
+    gap: var(--cf-spacing-xs);
+    border-color: var(--cf-color-border-selected);
+  }
+  .drop-zone > .button {
+    margin-top: var(--cf-spacing-sm);
+  }
+  .photo-slot-image {
+    height: auto;
+    min-height: 124px;
+  }
+  .photo-slot-filled {
+    justify-content: flex-end;
+  }
+  @media (min-width: 37.5em) and (max-width: 63.9375em) {
+    .screen:has(.submit-bottom) .photo-slots {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .screen:has(.submit-bottom) .photo-slot-image {
+      min-height: 180px;
+    }
+  }
+  .photo-slot-filled.is-failed {
+    border: none;
+  }
+  /* Not sent isn't the judge's red: ink on the page's own color. */
+  .is-failed > .status-chip-danger {
+    border-color: var(--cf-color-border-selected);
+    background: var(--cf-color-bg-default);
+    color: var(--cf-color-text-default);
+  }
+  .photo-slot-note-danger {
+    color: var(--cf-color-text-default);
+  }
+  .progress-track {
+    height: 12px;
+    border: var(--cf-stroke-field) solid var(--cf-color-border-selected);
+    border-radius: 0;
+  }
+  .progress-track-small {
+    height: 10px;
+  }
+
+  /* ---- Submit a catch (SUB-01) -------------------------------------------------------------- */
+
+  @media (max-width: 37.4375em) {
+    .submit-content {
+      padding-top: var(--cf-spacing-xs);
+    }
+  }
+  .banner + .photo-slots {
+    padding-top: var(--cf-spacing-xs);
+  }
+  .submit-content:not(.submit-columns) {
+    gap: 0;
+  }
+  .submit-content:not(.submit-columns) > * + * {
+    margin-top: var(--cf-spacing-2xl);
+  }
+  /* SUB-01c: the closed-window banner belongs with the dates under it. */
+  .submit-content:not(.submit-columns) > .banner-warning {
+    margin-top: var(--cf-spacing-sm);
+  }
+  .submit-content:not(.submit-columns) > .banner-warning + .t-footnote {
+    margin-top: var(--cf-spacing-md);
+  }
+  .submit-content:not(.submit-columns) > .code-word {
+    margin-top: 14px;
+  }
+  .submit-content:not(.submit-columns) > .code-word + .section-heading {
+    margin-top: var(--cf-spacing-xl);
+  }
+  .submit-content:not(.submit-columns) > .photo-slots,
+  .submit-content:not(.submit-columns) > .button {
+    margin-top: 10px;
+  }
+
+  .code-word {
+    margin-inline: calc(-1 * var(--bleed));
+    padding: 14px var(--cf-spacing-lg);
+    border: none;
+    border-radius: 0;
+    background: var(--cf-color-bg-sunken);
+  }
+  .code-word-word {
+    flex: none;
+    align-items: center;
+    max-width: 60%;
+    padding: var(--cf-spacing-sm) var(--cf-spacing-lg);
+    border: var(--cf-stroke-field) solid var(--cf-color-border-selected);
+    background: var(--cf-color-bg-default);
+  }
+  .code-word-label {
+    color: var(--cf-color-text-secondary);
+  }
+  .code-word-word > .t-number-row {
+    max-width: 100%;
+    font: var(--cf-type-code-word);
+    overflow-wrap: anywhere;
+  }
+  .code-word-help {
+    flex: 1 1 9em;
+    min-width: 0;
+    font: var(--cf-type-body);
+  }
+
+  /* ---- Banners: a band of color across the page -------------------------------------------------- */
+
+  .banner {
+    margin-inline: calc(-1 * var(--bleed));
+    padding: var(--cf-spacing-md) var(--inset);
+    border: none;
+    border-radius: 0;
+  }
+  /* The signal failed. Black, because red is the judge's. */
+  .banner-offline {
+    background: var(--cf-color-bg-strong);
+    color: var(--cf-color-text-on-strong);
+  }
+  .banner-offline .banner-title {
+    color: var(--cf-color-text-on-strong);
+  }
+
+  /* ---- What happened to a send (SUB-02) ----------------------------------------------------- */
+
+  .banner-band {
+    padding: 14px var(--inset) var(--cf-spacing-lg);
+  }
+  /* With very large text the icon goes above the words, or "Not accepted" would run off the edge. */
+  .banner-band {
+    flex-wrap: wrap;
+  }
+  .banner-band .banner-body {
+    flex: 1 1 8em;
+  }
+  .banner-band > img {
+    width: 32px;
+    height: 32px;
+    margin-top: var(--cf-spacing-xs);
+  }
+  .banner-band .banner-title {
+    font: var(--cf-type-title-large);
+    letter-spacing: var(--cf-type-title-large-spacing);
+    text-transform: var(--cf-type-title-large-case);
+  }
+  .banner-band .t-callout {
+    font: var(--cf-type-body);
+  }
+  /* The band says what the screen's title says, so the title is only for screen readers. */
+  .screen:has(.banner-band) .nav-bar-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .send-status {
+    margin-top: 10px;
+    margin-inline: calc(-1 * var(--bleed));
+    padding: var(--cf-spacing-lg);
+    border: none;
+    border-radius: 0;
+  }
+  .entered-card {
+    padding: 0;
+    border: none;
+  }
+  .entered-heading {
+    flex-wrap: wrap;
+  }
+  .entered-heading h2 {
+    flex: 1 1 8em;
+    font: var(--cf-type-title-section);
+    letter-spacing: var(--cf-type-title-section-spacing);
+    text-transform: var(--cf-type-title-section-case);
+  }
+  /* The lock and its words move down together. */
+  @media (max-width: 22.4375em) {
+    .entered-heading h2 {
+      flex-basis: 100%;
+    }
+  }
+  .entered-heading .t-footnote-strong {
+    font: var(--cf-type-callout-strong);
+  }
+  .entered-card > .card {
+    gap: 0;
+    padding: 0;
+    background: none;
+  }
+  .entered-card .fact {
+    padding: 9px 0;
+    border-bottom: var(--cf-stroke-hairline) solid var(--cf-color-border-divider);
+    font: var(--cf-type-body);
+  }
+  .entered-card .fact:first-child {
+    border-top: var(--cf-stroke-hairline) solid var(--cf-color-border-divider);
+  }
+  .entered-card .fact dd {
+    font: var(--cf-type-body-strong);
+  }
+
+  /* ---- Sheets: a thick line on top instead of a shadow and round corners -------------------- */
+
+  .sheet {
+    border-radius: 0;
+  }
+  .sheet-cancel {
+    width: auto;
+    min-width: 90px;
+  }
+  .sheet {
+    container-type: inline-size;
+  }
+  .sheet-header h2 {
+    font: var(--cf-type-title-section);
+    letter-spacing: var(--cf-type-title-section-spacing);
+    text-transform: var(--cf-type-title-section-case);
+  }
+
+  /* With very large text the title goes under Cancel. */
+  @container (max-width: 14em) {
+    .sheet-header {
+      flex-wrap: wrap;
+    }
+    .sheet-header h2 {
+      flex-basis: 100%;
+    }
+    .sheet-header .sheet-cancel:last-child {
+      display: none;
+    }
+  }
+
+  .sheet-grabber {
+    border-radius: 0;
+  }
+  .overlay {
+    border: var(--cf-stroke-field) solid var(--cf-color-border-bar);
+    border-radius: 0;
+    box-shadow: none;
+  }
+  /* The judge's Correct covers the queue, so the photos and the facts it's about stay in view. */
+  .overlay-panel {
+    justify-content: flex-start;
+    padding-left: var(--nav);
+  }
+  .overlay-panel .overlay {
+    max-width: 27rem;
+    border-width: 0 var(--cf-stroke-field) 0 0;
+  }
+  .overlay-panel > .sheet-backdrop {
+    opacity: 0.3;
+  }
+
+  /* ---- Motion (brief.md 6.6): a sheet or dialog opening, a status changing. The leaderboard's rows
+     slide from lib/rowSlide.ts. With Reduce Motion the time is 0. --------------------------------- */
+
+  .sheet {
+    animation: look-sheet var(--cf-duration-move) var(--cf-easing-move);
+  }
+  .overlay {
+    animation: look-dialog var(--cf-duration-move) var(--cf-easing-move);
+  }
+  .overlay-panel .overlay {
+    animation-name: look-panel;
+  }
+  .status-chip {
+    transition-duration: var(--cf-duration-move);
+    transition-property: background-color, border-color, color;
+  }
+
+  /* ---- Windows high contrast: it drops fills and shadows, so edges and the ring become lines --- */
+
+  @media (forced-colors: active) {
+    .button-primary,
+    .banner,
+    .your-place,
+    .tournament-standing,
+    .leaderboard-row.is-you {
+      border: var(--cf-stroke-field) solid;
+    }
+    .screen:has(.submit-bottom, .submit-columns) .unit-field {
+      border-bottom: var(--cf-stroke-field) solid;
+    }
+    /* The browser paints a plate behind every line of text, and the huge numbers' plates would
+       cover the words above them. Same colors, no plates. */
+    .your-place,
+    .your-place *,
+    .tournament-standing > :not(.tournament-standing-action),
+    .tournament-standing > :not(.tournament-standing-action) * {
+      forced-color-adjust: none;
+      background-color: transparent !important;
+      color: CanvasText !important;
+    }
+    /* A picture keeps its own color, which can be the page's here; its outline takes the text's. */
+    .crown {
+      object-position: 100vw;
+      background: CanvasText !important;
+      mask: url("/icons/crown-solid.svg") center / contain no-repeat;
+      forced-color-adjust: none;
+    }
+    /* What marks the open page or the picked option is a fill or a shadow; here it's a line. */
+    .tab[aria-selected="true"]::before {
+      height: 0;
+      border-top: 5px solid;
+    }
+    .side-nav-item[aria-current="page"]::before {
+      width: 0;
+      border-left: 6px solid;
+    }
+    .judge-queue-pane .segmented-option[aria-checked="true"] {
+      border-bottom: 5px solid;
+    }
+    :focus-visible,
+    .unit-field:focus-within,
+    .species-option:has(input:focus-visible) {
+      outline: 3px solid Highlight !important;
+      outline-offset: 2px;
+    }
+    .unit-field-input:focus-visible {
+      outline: none !important;
+    }
+  }
+}

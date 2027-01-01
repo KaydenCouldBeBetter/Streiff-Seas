@@ -228,7 +228,7 @@ If you've corrected Claude twice on the same point, `/clear` and restart with a 
 | What each session did | `progress.md` |
 | Why things are the way they are, and everything still open | `docs/decisions.md` |
 | Proof that a gate is met | `docs/evidence/` |
-| Design working files (Figma prompts, file map, reviews, research) | The Claude Project only |
+| Design working files (Figma prompts, file map, reviews, research) | The Claude Project for the Figma passes before 2026-12-27; `docs/design/` from the visual refresh on (`decisions.md` 2026-12-27) |
 
 **Habits:**
 - A doc changes the way code does: on a branch, through a pull request. When a chat changes a doc, take the file into a pull request; refresh the Project mirror after the merge.

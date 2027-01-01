@@ -4,8 +4,8 @@
 // Settings are real: the name and display units save to PocketBase (R-USR-U-01, U-06, U-07), the
 // name follows to the member's entries on the server. The stats are read from PocketBase by
 // lib/loadProfileStats.ts (the member's own entries and catches; each final's place by scoring.ts).
-// Appearance (PRF-01g, Figma "Dark mode" section): a Dark mode switch that applies at once and is
-// remembered on this phone only (lib/theme.ts); it is not part of Save.
+// Appearance (PRF-01g, Figma "Dark mode" section): which look (lib/look.ts) and a Dark mode switch
+// (lib/theme.ts). Both apply at once and are remembered on this phone only; neither is part of Save.
 // Not live (Gap 25): the stats refresh when the screen opens and on focus. While the first read
 // is out the stats say "Loading…"; a failed first read offers Try again, a failed refresh keeps
 // what was shown under "Not up to date" (the Tournaments list's states; decisions.md 2026-11-18).
@@ -14,7 +14,7 @@
 // (decisions.md 2026-10-05 "No reply on any change"); no Figma frame draws it, so it reuses the
 // SUB-02c banner (proposed as PRF-01d in docs/decisions.md).
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { RecordModel } from "pocketbase";
 import { BestTile, IdentityCard, StatusCountsCard } from "../components/profile";
 import { StatsChart, readChart } from "../components/statsChart";
@@ -34,10 +34,11 @@ import {
   type ProfileDraft,
   type SaveOutcome,
 } from "../lib/profile";
+import { LOOK_COPY, LOOK_OPTIONS, type Look } from "../lib/look";
 import { PROFILE_FORMAT, type ProfileStatsData } from "../lib/loadProfileStats";
 import { computeStats, type ChartId, type StatsScope } from "../lib/profileStats";
 import { APPEARANCE_COPY } from "../lib/theme";
-import { setTheme, useTheme } from "../lib/themeStore";
+import { setLook, setTheme, useLook, useTheme } from "../lib/themeStore";
 import type { MemberTab } from "./memberTabs";
 import { MemberTabBar } from "./MemberTabBar";
 
@@ -90,6 +91,25 @@ export function Profile({ user, loadStats, onSave, onRetry, onUserChange, onTab,
   const [scope, setScope] = useState<StatsScope>("season");
   const [chart, setChart] = useState<ChartId>(readChart);
   const theme = useTheme();
+  const look = useLook();
+  const lookRow = useRef<HTMLDivElement>(null);
+  /** The other look is taller or shorter, most with large text, so the switch would leave the screen. */
+  const chooseLook = (next: Look) => {
+    setLook(next);
+    const keepInView = () => lookRow.current?.scrollIntoView({ block: "nearest" });
+    requestAnimationFrame(() => {
+      keepInView();
+      // The other look's font can arrive late; by then the member may have moved on.
+      const movedOn = new AbortController();
+      for (const type of ["keydown", "pointerdown", "wheel"]) {
+        window.addEventListener(type, () => movedOn.abort(), { signal: movedOn.signal, passive: true });
+      }
+      void document.fonts.ready.then(() => {
+        if (!movedOn.signal.aborted) keepInView();
+        movedOn.abort();
+      });
+    });
+  };
 
   const units = unitsOf(user);
   const stats = useMemo(() => (data ? computeStats(data.input, scope, data.season, units, PROFILE_FORMAT) : null), [data, scope, units]);
@@ -135,7 +155,7 @@ export function Profile({ user, loadStats, onSave, onRetry, onUserChange, onTab,
   }
 
   return (
-    <div className="screen tab-screen">
+    <div className="screen tab-screen page-bands">
       <LargeNavBar title="Profile" />
       <div className="screen-content profile">
         <IdentityCard name={saved.name} roles={roles} />
@@ -209,7 +229,7 @@ export function Profile({ user, loadStats, onSave, onRetry, onUserChange, onTab,
           )}
           {notice?.kind === "not-sent" && (
             <>
-              <Banner tone="danger" title={PROFILE_COPY.notSentTitle}>
+              <Banner tone="danger" offline title={PROFILE_COPY.notSentTitle}>
                 {PROFILE_COPY.notSentMessage}
               </Banner>
               <Button variant="secondary" full onClick={() => void send(() => onRetry(notice.changes), notice.changes)}>
@@ -246,16 +266,23 @@ export function Profile({ user, loadStats, onSave, onRetry, onUserChange, onTab,
             />
             <p className="t-footnote t-secondary">{PROFILE_COPY.unitsHelp}</p>
           </div>
+          {!dirty && notice?.kind !== "saved" && <p className="t-footnote t-secondary">{PROFILE_COPY.nothingToSave}</p>}
           <Button variant="primary" full loading={sending} loadingLabel="Saving…" disabled={!dirty || locked} onClick={save}>
             Save changes
           </Button>
-          {!dirty && notice?.kind !== "saved" && <p className="t-footnote t-secondary">{PROFILE_COPY.nothingToSave}</p>}
         </section>
 
         <section className="profile-section" aria-labelledby="appearance-heading">
           <h2 id="appearance-heading" className="t-title-section">
             Appearance
           </h2>
+          <div ref={lookRow} className="profile-units">
+            <p id="look-label" className="t-headline">
+              {LOOK_COPY.label}
+            </p>
+            <SegmentedToggle labelledBy="look-label" options={LOOK_OPTIONS} selected={look} onSelect={chooseLook} />
+            <p className="t-footnote t-secondary">{LOOK_COPY.detail}</p>
+          </div>
           <SwitchRow
             id="dark-mode"
             label={APPEARANCE_COPY.label}

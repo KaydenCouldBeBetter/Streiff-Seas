@@ -3,11 +3,11 @@
 // catch and View only). Not accepted (SUB-02e) says why once the event and entry have been read
 // again (lib/submitWords.ts; decisions.md 2026-10-05, Gap 16).
 
-import { ActionBar, Banner, Button, Icon, NavBar } from "../components/ui";
+import { ActionBar, Banner, Button, Icon, NavBar, ScreenContent } from "../components/ui";
 import { CatchCard, PhotoSlot, type PhotoSlotState } from "../components/catch";
 import { photoSlotLabel, photoSlotName, type Metric } from "../lib/catchForm";
 import type { CatchDraft, ReceivedCatch, SendProgress } from "../lib/catchSender";
-import { formatClubTime } from "../lib/format";
+import { shownClubTime, together } from "../lib/format";
 
 const BACK = { backLabel: "Tournament", backName: "Back to Tournament" } as const;
 
@@ -41,7 +41,7 @@ function CatchAsEntered({ draft, metric, slotState }: CatchAsEnteredProps) {
         </div>
         <div className="fact">
           <dt className="t-secondary">{metric === "weight" ? "Weight" : "Length"}</dt>
-          <dd className="t-callout-strong">{draft.enteredMeasurement}</dd>
+          <dd className="t-callout-strong">{together(draft.enteredMeasurement)}</dd>
         </div>
       </dl>
     </section>
@@ -60,7 +60,7 @@ export function Sending({ draft, metric, progress, onBack }: SendingProps) {
   return (
     <div className="screen">
       <NavBar title="Sending" {...BACK} onBack={onBack} />
-      <div className="screen-content submit-content">
+      <ScreenContent className="submit-content" label="Sending" readOnly>
         <section className="send-status">
           <p className="send-status-title t-headline">
             <Icon src="/icons/upload-link.svg" size={24} />
@@ -83,7 +83,7 @@ export function Sending({ draft, metric, progress, onBack }: SendingProps) {
             return { state: { kind: "filled", previewUrl }, note: "Waiting" };
           }}
         />
-      </div>
+      </ScreenContent>
       <ActionBar>
         <Button variant="primary" large loading loadingLabel="Sending…">
           Send catch
@@ -105,12 +105,12 @@ export function NotSent({ draft, metric, onRetry, onLeave, onBack }: NotSentProp
   return (
     <div className="screen">
       <NavBar title="Not sent" {...BACK} onBack={onBack} />
-      <div className="screen-content submit-content">
-        <Banner tone="danger" title="NOT SENT">
+      <ScreenContent className="submit-content" label="Not sent" readOnly>
+        <Banner tone="danger" band="not-sent" title="NOT SENT">
           Your catch didn't reach the club. Your photos are still in your camera roll, and nothing here is lost. Tap Retry when you have signal.
         </Banner>
         <CatchAsEntered draft={draft} metric={metric} slotState={(_, previewUrl) => ({ state: { kind: "failed", previewUrl }, note: "" })} />
-      </div>
+      </ScreenContent>
       <ActionBar>
         <Button variant="primary" large onClick={onRetry}>
           Retry
@@ -141,7 +141,7 @@ export function Received({ stored, thumbnailUrl, alreadyReceived, onSubmitAnothe
     <div className="screen">
       <NavBar title="Received" {...BACK} onBack={onBack} />
       <div className="screen-content submit-content">
-        <Banner tone="success" title="Received">
+        <Banner tone="success" band="result" title="Received">
           {alreadyReceived
             ? "Your catch had already reached the club, so it wasn't sent twice. It's waiting for the judge."
             : "Your catch reached the club and is waiting for the judge."}
@@ -151,7 +151,7 @@ export function Received({ stored, thumbnailUrl, alreadyReceived, onSubmitAnothe
           value={stored.measurement.value}
           unit={stored.measurement.unit}
           title={`${stored.species} · ${photos}`}
-          time={`Submitted ${formatClubTime(stored.created)}`}
+          time={`Submitted ${shownClubTime(stored.created)}`}
           status="pending"
           onClick={() => onView(stored.id)}
         />
@@ -183,7 +183,7 @@ export function NotAccepted({ reason, onBack }: { reason: string | null; onBack:
     <div className="screen">
       <NavBar title="Not accepted" {...BACK} onBack={onBack} />
       <div className="screen-content submit-content">
-        <Banner tone="danger" title="Not accepted">
+        <Banner tone="danger" band="result" title="Not accepted">
           The club didn't accept this catch.
         </Banner>
         <p className="t-callout" aria-live="polite">
