@@ -4,15 +4,15 @@ A members-only live leaderboard for a fishing club's six-week tournaments. Angle
 
 Built for a club of about 15 anglers, self-hosted on a home server. The first real tournament is planned for summer 2027.
 
-**Status: v0.9.0, pre-season.** All four MVP slices (submit, score, judge, finalize) are built and tested, and the app runs in production at [streiffseas.com](https://streiffseas.com) with demo data. CI, the staging server, offsite backups and uptime alerts are still to do (see [Status](#status)).
+**Pre-season release v0.10.0.** All four MVP slices (submit, score, judge, finalize) are built and tested, and the app runs in production at [streiffseas.com](https://streiffseas.com) with demo data. CI, the staging server, offsite backups and uptime alerts are still to do (see [Status](#status)).
 
 <p align="center">
-  <img src="docs/images/leaderboard.png" alt="The live leaderboard of a tournament on a desktop" width="100%">
+  <img src="docs/images/leaderboard.png" alt="Light desktop leaderboard showing live standings, counted fish and total weight" width="100%">
 </p>
 <p align="center">
-  <img src="docs/images/submit.png" alt="Submitting a catch on a phone: two required photos, species and weight" width="300">
+  <img src="docs/images/submit.png" alt="Dark phone view of the catch form with required proof photos, species and weight" width="300">
   &nbsp;&nbsp;
-  <img src="docs/images/judge.png" alt="The judge reviewing a catch on a phone: both photos, the facts, then correct, reject or approve" width="300">
+  <img src="docs/images/judge.png" alt="Light phone view of a pending catch with proof photos and buttons to correct, reject or approve" width="300">
 </p>
 
 ## What it does
@@ -25,10 +25,10 @@ Built for a club of about 15 anglers, self-hosted on a home server. The first re
 
 Scoring follows the club's written rules in [`docs/scoring.md`](docs/scoring.md): each angler's 10 best verified fish, with automatic culls, tie-breaks by fish position and shared places. It all lives in one pure module ([`web/src/lib/scoring.ts`](web/src/lib/scoring.ts)) that uses whole numbers only (hundredths of an ounce, quarter-inches), and every worked example in the rules is a test.
 
-The app works on phones, tablets and desktops, in light and dark mode, and each member picks their own units.
+The refreshed design is the default. Members can switch to Original under **Profile → Appearance**. Both looks support light and dark mode on phones, tablets and desktops. Members pick their own units.
 
 <p align="center">
-  <img src="docs/images/tournament.png" alt="A live tournament's page as an organizer sees it: standing, dates and rules, and the Manage and Entries links" width="100%">
+  <img src="docs/images/tournament.png" alt="Dark desktop view of a live tournament with the organizer's standing, schedule, rules and management actions" width="100%">
 </p>
 
 ## How it's built
@@ -82,7 +82,7 @@ npm test -- test/rules.test.ts    # one file
 npm run check                     # typecheck, tests and production build
 ```
 
-There are 1,326 tests in 72 files. Most of them boot a throwaway PocketBase from `pb_migrations/` and `pb_hooks/` and check the real API: who may read, create and change what, the hooks' checks, photo stripping against fixtures with planted GPS, the audit log, realtime updates, and the deploy and archive scripts against stand-ins for `curl`, `systemctl` and `sqlite3`.
+Most tests boot a throwaway PocketBase from `pb_migrations/` and `pb_hooks/`. They exercise access rules, hook checks, photo metadata stripping, the audit log and realtime updates through the API. The deploy and archive tests use stand-ins for `curl`, `systemctl` and `sqlite3`.
 
 ## Repository layout
 
