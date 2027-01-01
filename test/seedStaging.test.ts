@@ -56,6 +56,7 @@ async function seed(environment: string, args: string[] = ["--superuser", SUPERU
   child.stdout.on("data", (chunk: Buffer) => (stdout += chunk));
   child.stderr.on("data", (chunk: Buffer) => (stderr += chunk));
   const exited = new Promise<number | null>((resolve) => child.on("close", resolve));
+  child.stdin.on("error", () => {}); // a script that stops early closes its stdin
   child.stdin.write(`${PASSWORD}\n`);
 
   let done = false;
