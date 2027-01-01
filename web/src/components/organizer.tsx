@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { ChecklistItem } from "../lib/eventAdmin";
 import { hashGroups, type ExportFile } from "../lib/exports";
+import { together } from "../lib/format";
 import type { TournamentCardView } from "../lib/tournaments";
 import { Button, EventStatus, Icon, Sheet } from "./ui";
 
@@ -15,8 +16,8 @@ export function TournamentCard({ card, onOpen }: { card: TournamentCardView; onO
       <span className="tournament-card-body">
         <EventStatus status={card.status} />
         <span className="t-headline">{card.name}</span>
-        <span className="t-footnote t-secondary">{card.dates}</span>
-        <span className="t-callout-strong">{card.entry}</span>
+        <span className="t-footnote t-secondary">{together(card.dates)}</span>
+        <span className="t-callout-strong">{together(card.entry)}</span>
       </span>
       <Icon src="/icons/chevron-right.svg" size={24} />
     </button>

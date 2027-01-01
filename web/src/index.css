@@ -1,4 +1,5 @@
-/* Inter, self-hosted (OFL: /fonts/Inter-LICENSE.txt), so no third party sees members' IPs. */
+/* Inter, self-hosted (OFL: /fonts/Inter-LICENSE.txt), so no third party sees members' IPs. Cut to
+   the Latin alphabets, Vietnamese included (docs/design/tokens/build-notes.md); others use the phone's font. */
 @font-face {
   font-family: "Inter";
   font-style: normal;
@@ -189,6 +190,10 @@ footer {
     position: absolute;
     inset: auto 0 0;
     z-index: -1;
+  }
+  /* A bar that scrolls with the form (the organizer's) doesn't cover the footer: it goes under. */
+  #root:has(.screen-content .action-bar) footer {
+    position: static;
   }
 }
 
@@ -504,6 +509,17 @@ dd {
   white-space: nowrap;
 }
 
+/* Its size follows the text's (statsChart.tsx). */
+.rem-probe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1rem;
+  height: 1px;
+  visibility: hidden;
+  pointer-events: none;
+}
+
 /* Medium buttons (48 px): primary and secondary outside the action bar. */
 .button-medium {
   height: var(--cf-size-control-md);
@@ -779,6 +795,10 @@ dd {
 .your-place-total {
   display: flex;
   flex-direction: column;
+}
+.your-place .crown {
+  margin-left: var(--cf-spacing-xs);
+  vertical-align: -4px;
 }
 .your-place-total {
   align-items: flex-end;
@@ -1561,6 +1581,9 @@ dd {
   flex-direction: column;
   gap: var(--cf-spacing-2xs);
 }
+.catch-card-photo-time {
+  display: inline-block;
+}
 .catch-card-reason {
   color: var(--cf-color-text-danger);
 }
@@ -1782,8 +1805,17 @@ dd {
  * that scrolls, between them. Declared last so it replaces the sticky bars above. Wide windows
  * keep the page scroll with a sticky bar. Headings and the Build footer are unchanged: the
  * footer already sits behind the bottom bar (see the top of this file).
+ * A window less than 26em tall (400% zoom, the largest text on a small phone) would have nothing
+ * left between the bars, so there the page scrolls and the bars scroll with it.
  */
-@media (max-width: 37.4375em) {
+@media (max-width: 37.4375em) and (max-height: 25.9375em) {
+  .action-bar,
+  .tab-screen-bottom,
+  .submit-bottom {
+    position: static;
+  }
+}
+@media (max-width: 37.4375em) and (min-height: 26em) {
   #root:has(.screen) {
     height: 100dvh;
     min-height: 0;
@@ -1804,6 +1836,11 @@ dd {
     overflow-y: auto;
     /* Reaching the end of the list doesn't drag the bars (or pull to refresh). */
     overscroll-behavior-y: contain;
+  }
+  /* A page to read with nothing in it to press is itself a keyboard stop (ScreenContent in ui.tsx). */
+  .screen-content:focus-visible {
+    outline: 3px solid var(--cf-color-border-focus);
+    outline-offset: -3px;
   }
   /* In a scrolling column, children keep their height and the column scrolls instead. */
   .screen-content > * {
@@ -1977,7 +2014,6 @@ dd {
 .plot-axes {
   position: absolute;
   left: 0;
-  width: 30px;
 }
 .plot-scroll {
   overflow-x: auto;
@@ -2527,6 +2563,13 @@ dd {
 .code-word-card p {
   margin: 0;
 }
+.review-outcome {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cf-spacing-lg);
+  /* Scrolled into view with the buttons under it. */
+  scroll-margin: var(--cf-spacing-lg) 0 8rem;
+}
 .review-photos {
   display: flex;
   flex-direction: column;
@@ -2717,6 +2760,10 @@ a.review-photo-image:focus-visible {
 .review-pane-actions-end {
   display: flex;
   gap: var(--cf-spacing-sm);
+  margin-left: auto;
+}
+.review-pane-actions-end > .button-text {
+  margin-right: var(--cf-spacing-sm);
 }
 .form-body {
   display: flex;
@@ -3013,12 +3060,14 @@ a.review-photo-image:focus-visible {
 .export-preview {
   color: var(--cf-color-text-warning);
 }
+/* One button under the other once "Download" doesn't fit in half the width. */
 .export-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--cf-spacing-sm);
 }
 .export-actions > * {
-  flex: 1;
+  flex: 1 1 7.5em;
 }
 
 /* Extend deadline (ORG-04a): the resulting deadline. */
@@ -3058,5 +3107,30 @@ a.review-photo-image:focus-visible {
   .species-add > .button.button-full {
     align-self: flex-start;
     width: auto;
+  }
+}
+
+/* JDG-01: with very large text the three filters go one under the other. */
+.judge-queue-pane {
+  container-type: inline-size;
+}
+@container (max-width: 16.5em) {
+  .judge-queue-pane .segmented {
+    flex-direction: column;
+  }
+  .judge-queue-pane .segmented-option {
+    flex: none;
+    min-height: 48px;
+  }
+}
+
+/* Windows high contrast drops the fills that mark the open page and the picked option. */
+@media (forced-colors: active) {
+  .tab[aria-selected="true"],
+  .side-nav-item[aria-current="page"],
+  .segmented-option[aria-checked="true"] {
+    text-decoration: underline;
+    text-decoration-thickness: 3px;
+    text-underline-offset: 4px;
   }
 }

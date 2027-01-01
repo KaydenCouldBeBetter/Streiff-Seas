@@ -6,7 +6,7 @@
 
 import type { ReactNode } from "react";
 import { CatchCard } from "../components/catch";
-import { Button, NavBar } from "../components/ui";
+import { Banner, Button, NavBar } from "../components/ui";
 import { anglerFacts, catchTimes, shownOnAnglerPage, type AnglerCatchView } from "../lib/anglerCatches";
 import { newestFirst } from "../lib/myCatches";
 import type { LeaderboardRow } from "../lib/leaderboard";
@@ -36,7 +36,7 @@ export function AnglerCatches({ row, unit, bestN, catches, status, onRetry, onOp
   const shown = newestFirst(shownOnAnglerPage(catches));
   const facts = anglerFacts(row, unit, bestN, shown.length);
   return (
-    <div className="screen tab-screen screen-wide">
+    <div className="screen tab-screen screen-wide page-bands">
       <NavBar title={row.displayName} backLabel="Leaderboard" backName="Back to Leaderboard" onBack={onBack} />
       <div className={`screen-content angler-catches${split ? " catch-split" : ""}`}>
         {/* A wide window says the same in one line under the name instead of the facts card. */}
@@ -57,7 +57,9 @@ export function AnglerCatches({ row, unit, bestN, catches, status, onRetry, onOp
         {status === "loading" && <p className="t-body t-secondary">Loading {row.displayName}'s catches…</p>}
         {status === "error" && (
           <div className="angler-status">
-            <p className="t-body">Couldn't load {row.displayName}'s catches. Check your signal and try again.</p>
+            <Banner tone="danger" offline title={`Couldn't load ${row.displayName}'s catches`}>
+              Check your signal and try again.
+            </Banner>
             <Button variant="secondary" onClick={onRetry}>
               Try again
             </Button>

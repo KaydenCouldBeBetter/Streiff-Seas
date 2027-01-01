@@ -5,6 +5,8 @@ import { initTheme } from "./lib/themeStore";
 import { AuthFlow } from "./screens/AuthFlow";
 import "./index.css";
 import "./responsive.css";
+import "./tokens.css";
+import "./look.css";
 
 initTheme();
 

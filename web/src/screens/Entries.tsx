@@ -6,8 +6,9 @@
 // and after each change; it isn't live (Gap 25).
 
 import { useCallback, useEffect, useState } from "react";
-import { Banner, Button, Icon, LockedField, NavBar, Overlay, Sheet, TextAreaField } from "../components/ui";
+import { Banner, Button, Icon, LockedField, NavBar, Overlay, ScreenContent, Sheet, TextAreaField } from "../components/ui";
 import { loadEntries, retryEntryWithdrawn, setEntryWithdrawn, type EntriesData, type EntryChangeResult, type EntryRow } from "../lib/entriesAdmin";
+import { together } from "../lib/format";
 import { pb } from "../lib/pb";
 import { useBreakpoint } from "../lib/useBreakpoint";
 import { useLiveRef } from "../lib/useLiveRef";
@@ -46,9 +47,9 @@ export function Entries({ eventId, me, onBack }: Props) {
   return (
     <div className="screen screen-wide">
       <NavBar title="Entries" backLabel="Back" backName="Back to Tournament" onBack={onBack} />
-      <div className="screen-content entries-content">
+      <ScreenContent className="entries-content" label="Entries" readOnly={data?.final === true}>
         {failed && !data && (
-          <Banner tone="danger" title="Couldn't load the entries">
+          <Banner tone="danger" offline title="Couldn't load the entries">
             Check your signal and go back to try again.
           </Banner>
         )}
@@ -96,7 +97,7 @@ export function Entries({ eventId, me, onBack }: Props) {
                       </span>
                       <span className="t-footnote t-secondary">
                         {row.detail}
-                        {row.withdrawnLine && ` · ${row.withdrawnLine}`}
+                        {row.withdrawnLine && ` · ${together(row.withdrawnLine)}`}
                       </span>
                       {row.reason && <span className="t-footnote">Reason: {row.reason}</span>}
                     </span>
@@ -111,7 +112,7 @@ export function Entries({ eventId, me, onBack }: Props) {
             </p>
           </>
         )}
-      </div>
+      </ScreenContent>
       {target && (
         <EntryChange
           row={target}
@@ -155,7 +156,7 @@ function EntryChange({ row, onClose, onDone }: { row: EntryRow; onClose: () => v
   const body = (
     <div className="form-body">
       {phase === "not-sent" && (
-        <Banner tone="danger" title="NOT SENT">
+        <Banner tone="danger" offline title="NOT SENT">
           The change didn't reach the club. Retry checks the entry first, so it is never changed twice.
         </Banner>
       )}
@@ -183,7 +184,7 @@ function EntryChange({ row, onClose, onDone }: { row: EntryRow; onClose: () => v
         </ul>
       ) : (
         <p className="t-callout">
-          {row.withdrawnLine}
+          {row.withdrawnLine && together(row.withdrawnLine)}
           {row.reason ? `: “${row.reason}”` : "."} Reinstating puts {row.name} back on the leaderboard; their verified fish count again.
         </p>
       )}

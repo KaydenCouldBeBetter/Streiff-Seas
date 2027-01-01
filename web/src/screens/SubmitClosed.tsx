@@ -4,6 +4,7 @@
 // testing, 2026-11-18: the sidebar's Submit did nothing visible with no tournament open.
 
 import { Button, Overlay, Sheet } from "../components/ui";
+import { together } from "../lib/format";
 import type { SubmitClosed as Closed } from "../lib/liveTournament";
 import { useBreakpoint } from "../lib/useBreakpoint";
 
@@ -21,7 +22,7 @@ export function SubmitClosed({ closed, tournamentName, onClose, onNext }: Props)
   const label = next === "tournament" ? `Go to ${tournamentName ?? "the tournament"}` : "Go to Tournaments";
   const body = (
     <p className="t-body" role="alert">
-      {closed.message}
+      {together(closed.message)}
     </p>
   );
   const go = next && (

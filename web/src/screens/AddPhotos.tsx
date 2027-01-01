@@ -94,7 +94,7 @@ export function AddPhotos({ item, base, metric, prepare, send, onDone, onCancel 
       <NavBar title="Add photos" backLabel="Catch" backName="Back to Catch" onBack={onCancel} />
       <div className="screen-content submit-content">
         {phase === "not-sent" ? (
-          <Banner tone="danger" title={message.title}>
+          <Banner tone="danger" offline title={message.title}>
             {message.message}
           </Banner>
         ) : (

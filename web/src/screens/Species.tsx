@@ -76,7 +76,7 @@ export function Species({ backLabel, onBack }: Props) {
       <NavBar title="Species" backLabel="Back" backName={`Back to ${backLabel}`} onBack={() => onBack(added?.id ?? null)} />
       <div className="screen-content org-content">
         {failed && !species && (
-          <Banner tone="danger" title="Couldn't load the species">
+          <Banner tone="danger" offline title="Couldn't load the species">
             Check your signal and go back to try again.
           </Banner>
         )}

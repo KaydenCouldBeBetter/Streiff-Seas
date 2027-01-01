@@ -5,7 +5,9 @@
 // aria-label="Main"> that responsive.css resizes, so there is one set of controls to keep right.
 
 import { useEffect, useRef, type ReactNode } from "react";
+import { Logo } from "./brand";
 import { Icon } from "./ui";
+import { useLook } from "../lib/themeStore";
 import type { MemberTab } from "../screens/memberTabs";
 import { useMemberTabs } from "../screens/MemberTabBar";
 import { setSidebarHidden, useSidebarHidden } from "../lib/sidebarStore";
@@ -27,6 +29,7 @@ export function AppShell({ tab, name, role, onTab, onSubmit, onClubRules, childr
   const content = useRef<HTMLDivElement>(null);
   const tabs = useMemberTabs();
   const hidden = useSidebarHidden();
+  const look = useLook();
   // The button that was pressed leaves the page, so focus follows to the one that replaces it.
   // Not on first render: a new screen must not steal focus.
   const hideButton = useRef<HTMLButtonElement>(null);
@@ -66,9 +69,14 @@ export function AppShell({ tab, name, role, onTab, onSubmit, onClubRules, childr
           <Icon src="/icons/chevron-left.svg" size={24} />
         </button>
         <div className="side-nav-brand">
-          <p className="t-title-section">Streiff Seas</p>
+          {look === "new" ? <Logo /> : <p className="t-title-section">Streiff Seas</p>}
           <p className="t-footnote t-secondary">Club scoreboard</p>
         </div>
+        {look === "new" && (
+          <div className="side-nav-badge">
+            <Logo compact />
+          </div>
+        )}
 
         <button type="button" className="button button-primary button-large side-nav-submit" aria-label="Submit a catch" onClick={onSubmit}>
           <Icon src="/icons/plus-on-primary.svg" size={24} />

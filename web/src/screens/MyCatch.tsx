@@ -10,10 +10,10 @@
 
 import type { ReactNode } from "react";
 import { CatchStatusChip, CatchTimeline, InBestMarker, PhotoViewer } from "../components/catch";
-import { Banner, Button, NavBar } from "../components/ui";
+import { Amount, Banner, Button, NavBar } from "../components/ui";
 import { timelineEntries, type CatchAuditRow } from "../lib/catchTimeline";
 import type { ChangeNotice } from "../lib/changeCopy";
-import { formatClubTime } from "../lib/format";
+import { shownClubTime, together } from "../lib/format";
 import { MAX_PHOTOS, myCatchState, type MyCatchesContext, type MyCatchState, type MyCatchView } from "../lib/myCatches";
 import type { MemberTab } from "./memberTabs";
 import { MemberTabBar } from "./MemberTabBar";
@@ -130,8 +130,10 @@ export function MyCatchBody({
 
       <div className="catch-summary">
         <p className="measurement">
-          <span className="t-number-display">{item.measurement.value}</span>
-          <span className="t-title-section t-secondary">{item.measurement.unit}</span>
+          <span className="t-number-display">
+            <Amount value={item.measurement.value} />
+          </span>
+          <span className="t-title-section t-secondary number-unit">{item.measurement.unit}</span>
         </p>
         <p className="t-headline">{item.species}</p>
         <p className="chips">
@@ -190,13 +192,13 @@ export function MyCatchBody({
 }
 
 function decidedBy(decision: NonNullable<MyCatchView["decision"]>): string {
-  return `${decision.by} · ${formatClubTime(decision.at)}`;
+  return `${decision.by} · ${shownClubTime(decision.at)}`;
 }
 
 function Facts({ state, item }: { state: MyCatchState; item: MyCatchView }) {
   const rows: [string, string][] = [];
-  const submitted: [string, string] = ["Submitted", formatClubTime(item.created)];
-  const photoTaken: [string, string] | null = item.capturedAt ? ["Photo taken", formatClubTime(item.capturedAt)] : null;
+  const submitted: [string, string] = ["Submitted", shownClubTime(item.created)];
+  const photoTaken: [string, string] | null = item.capturedAt ? ["Photo taken", shownClubTime(item.capturedAt)] : null;
   switch (state.statusRow) {
     case "MY-02a":
     case "MY-02b":
@@ -218,7 +220,7 @@ function Facts({ state, item }: { state: MyCatchState; item: MyCatchView }) {
       // The reason box already says who decided and when.
       return null;
     case "MY-02h":
-      if (item.retractedAt) rows.push(["Retracted", formatClubTime(item.retractedAt)]);
+      if (item.retractedAt) rows.push(["Retracted", shownClubTime(item.retractedAt)]);
       rows.push(submitted);
       break;
   }
@@ -227,7 +229,7 @@ function Facts({ state, item }: { state: MyCatchState; item: MyCatchView }) {
       {rows.map(([label, value]) => (
         <div key={label} className="fact">
           <dt className="t-secondary">{label}</dt>
-          <dd className="t-callout-strong">{value}</dd>
+          <dd className="t-callout-strong">{together(value)}</dd>
         </div>
       ))}
     </dl>
@@ -235,7 +237,7 @@ function Facts({ state, item }: { state: MyCatchState; item: MyCatchView }) {
 }
 
 function noteFor(state: MyCatchState, context: MyCatchesContext): string | null {
-  const deadline = formatClubTime(context.submitDeadline);
+  const deadline = shownClubTime(context.submitDeadline);
   if (state.row === "MY-02i") return "Results are final. Nothing about this catch can change.";
   switch (state.row) {
     case "MY-02a":

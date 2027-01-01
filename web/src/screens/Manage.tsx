@@ -4,14 +4,15 @@
 // The counts update live (Gap 25: useLive); everything else is read with them. Preconditions show
 // as text, never as a silently disabled button (P11).
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Checklist, ExportCard, Note, StatTile } from "../components/organizer";
 import { ActionBar, Banner, Button, Icon, ListLink, LiveBadge, NavBar, Overlay, Sheet, SwitchRow } from "../components/ui";
 import { draftAction, loadManage, refusalCopy, retryEventChange, sendEventChange, type EventChangeResult, type ManageData } from "../lib/eventAdmin";
 import { buildExports, loadExportData, type ExportFile, type ExportKind } from "../lib/exports";
-import { formatClubTime } from "../lib/format";
+import { shownClubTime, together } from "../lib/format";
 import { pb } from "../lib/pb";
 import { serverNowMs } from "../lib/serverClock";
+import { useLook } from "../lib/themeStore";
 import { useBreakpoint } from "../lib/useBreakpoint";
 import { useLive } from "../lib/useLive";
 import { useLiveRef } from "../lib/useLiveRef";
@@ -38,9 +39,20 @@ type Step = "open" | "close" | "finalize";
 export function Manage({ eventId, me, onBack, onEdit, onExtend, onEntries, onExports, onJudgeQueue, onChanged, saved = null }: Props) {
   // A change restarts the live read, so the page shows the new status at once.
   const [version, setVersion] = useState(0);
-  const load = useCallback(() => {
+  const [failed, setFailed] = useState(false);
+  const reads = useRef(0);
+  const load = useCallback(async () => {
     void version; // a new version is a new `load`, which restarts the live read (useLive)
-    return loadManage(pb, eventId, me, serverNowMs());
+    const read = ++reads.current;
+    try {
+      const loaded = await loadManage(pb, eventId, me, serverNowMs());
+      setFailed(false);
+      return loaded;
+    } catch (error) {
+      // A read that was replaced meanwhile says nothing about the one still running.
+      if (read === reads.current) setFailed(true);
+      throw error;
+    }
   }, [eventId, me, version]);
   const live = useLive(load);
   const data = live.data?.eventId === eventId ? live.data : undefined;
@@ -67,7 +79,12 @@ export function Manage({ eventId, me, onBack, onEdit, onExtend, onEntries, onExp
     <div className="screen screen-wide">
       <NavBar title="Manage" backLabel="Back" backName="Back to Tournament" onBack={onBack} />
       <div className="screen-content org-content">
-        {!data && <p className="t-body t-secondary">{live.badge.kind === "reconnecting" ? "Loading…" : "Couldn't load the tournament."}</p>}
+        {!data && !failed && <p className="t-body t-secondary">Loading…</p>}
+        {!data && failed && (
+          <Banner tone="danger" offline title="Couldn't load the tournament">
+            Check your signal and try again.
+          </Banner>
+        )}
         {notice && (
           <Banner tone={notice.tone} title={notice.title}>
             {notice.message}
@@ -97,7 +114,7 @@ function Facts({ data, labels }: { data: ManageData; labels?: readonly string[] 
       {shown.map((fact) => (
         <div key={fact.label} className="fact">
           <dt className="t-secondary">{fact.label}</dt>
-          <dd>{fact.value}</dd>
+          <dd>{together(fact.value)}</dd>
         </div>
       ))}
     </dl>
@@ -108,7 +125,8 @@ const extension = (data: ManageData) => (data.deadlineExtMin > 0 ? `${data.deadl
 const LIVE_FACTS = ["Fishing window", "Final deadline", "Outage extension", "Code word"] as const;
 
 function ManageBody({ data, badge, onEdit, onExtend, onEntries, onExports }: BodyProps) {
-  const deadline = data.submitDeadline ? formatClubTime(data.submitDeadline) : "the final deadline";
+  const look = useLook();
+  const deadline = data.submitDeadline ? shownClubTime(data.submitDeadline) : "the final deadline";
   switch (data.phase) {
     case "draft":
       return (
@@ -155,7 +173,7 @@ function ManageBody({ data, badge, onEdit, onExtend, onEntries, onExports }: Bod
     case "closed":
       return (
         <>
-          <Banner tone="warning" title="Closed">
+          <Banner tone={look === "new" ? "neutral" : "warning"} title="Closed">
             No more joining or submissions. Judging carries on until you finalize.
           </Banner>
           <section className="org-section" aria-labelledby="left-heading">
@@ -318,7 +336,7 @@ function StepSheet({ step, data, onCancel, onDone, onJudgeQueue }: StepSheetProp
   ) : (
     <div className="form-body">
       {phase === "not-sent" && (
-        <Banner tone="danger" title="NOT SENT">
+        <Banner tone="danger" offline title="NOT SENT">
           The change didn't reach the club. Retry checks the tournament first, so it never happens twice.
         </Banner>
       )}

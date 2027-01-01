@@ -7,7 +7,7 @@
 // focus. Every decision echoes the rev the review loaded (lib/judgeDecision.ts): a catch the angler
 // changed meanwhile comes back reloaded with what changed (JDG-02b), never decided blind.
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { CatchStatusChip, LengthInput, SpeciesPicker, WeightInput } from "../components/catch";
 import { DecisionSummary, QueueCard, ReviewBody } from "../components/judge";
 import {
@@ -27,7 +27,7 @@ import {
 } from "../components/ui";
 import { editFields } from "../lib/changeCatch";
 import { displayMeasurement } from "../lib/displayWeight";
-import { formatClubTime } from "../lib/format";
+import { shownClubTime } from "../lib/format";
 import { retryDecision, sendDecision, type Decision, type DecisionResult } from "../lib/judgeDecision";
 import { canDecide, loadReview, type ReviewData } from "../lib/judgeReview";
 import { loadJudging, loadQueue, type JudgingSection, type QueueData, type QueueFilter } from "../lib/judging";
@@ -45,6 +45,11 @@ interface Notice {
   tone: BannerTone;
   title: string;
   message: string;
+}
+
+/** What a decision came back with, and the catch it was about, so it's never shown on another one. */
+interface Outcome extends Notice {
+  catchId: string;
 }
 
 /** Which form is open, over the review: a sheet or dialog (reject, change decision), a page or panel (correct). */
@@ -65,11 +70,14 @@ export function JudgeFlow({ me, units, onTab }: Props) {
   const [catchId, setCatchId] = useState<string | null>(null);
   const [filter, setFilter] = useState<QueueFilter>("pending");
   const [form, setForm] = useState<Form>(null);
-  const [notice, setNotice] = useState<Notice | null>(null);
+  const [notice, setNotice] = useState<Outcome | null>(null);
 
+  // A new page starts at the top. A sheet, dialog or panel lies over the page, so opening or
+  // closing one leaves the page where it was, with the button that opened it still in view.
+  const page = !expanded && (form === "correct" || form === "rejudge") ? form : null;
   useEffect(() => {
     window.scrollTo(0, 0);
-  }, [eventId, catchId, form]);
+  }, [eventId, catchId, page]);
 
   if (!eventId) {
     return (
@@ -91,39 +99,48 @@ export function JudgeFlow({ me, units, onTab }: Props) {
     );
   }
   return (
-    <QueueFlow
-      key={eventId}
-      me={me}
-      units={units}
-      eventId={eventId}
-      catchId={catchId}
-      filter={filter}
-      form={form}
-      notice={notice}
-      expanded={expanded}
-      onFilter={(next) => {
-        setFilter(next);
-        if (expanded) setCatchId(null);
-      }}
-      onOpen={(id) => {
-        setNotice(null);
-        setForm(null);
-        setCatchId(id);
-      }}
-      onBackToQueue={() => {
-        setForm(null);
-        setCatchId(null);
-      }}
-      onHome={() => {
-        setEventId(null);
-        setCatchId(null);
-        setForm(null);
-        setNotice(null);
-      }}
-      onForm={setForm}
-      onNotice={setNotice}
-      onTab={onTab}
-    />
+    <>
+      {/* Always here, so a screen reader says each outcome once, wherever its banner is drawn. */}
+      <p className="visually-hidden" role="status">
+        {notice && `${notice.title}. ${notice.message}`}
+      </p>
+      <QueueFlow
+        key={eventId}
+        me={me}
+        units={units}
+        eventId={eventId}
+        catchId={catchId}
+        filter={filter}
+        form={form}
+        notice={notice}
+        expanded={expanded}
+        onFilter={(next) => {
+          setNotice(null);
+          setFilter(next);
+          if (expanded) setCatchId(null);
+        }}
+        onOpen={(id) => {
+          setNotice(null);
+          setForm(null);
+          setCatchId(id);
+        }}
+        onBackToQueue={() => {
+          // Only a decision that landed is still worth saying over the list.
+          setNotice((last) => (last?.tone === "success" ? last : null));
+          setForm(null);
+          setCatchId(null);
+        }}
+        onHome={() => {
+          setEventId(null);
+          setCatchId(null);
+          setForm(null);
+          setNotice(null);
+        }}
+        onForm={setForm}
+        onNotice={setNotice}
+        onTab={onTab}
+      />
+    </>
   );
 }
 
@@ -158,12 +175,12 @@ function JudgeHome({ me, units, onTab, onOpenQueue, onOpenCatch }: Props & { onO
 
   const count = sections?.length ?? 0;
   return (
-    <div className="screen tab-screen screen-wide">
+    <div className="screen tab-screen screen-wide page-bands">
       <LargeNavBar title="Judging" subtitle={sections ? `${count} ${count === 1 ? "tournament" : "tournaments"} · live and closed` : undefined} />
       <div className="screen-content judging-home">
         {sections === null ? (
           failed ? (
-            <Banner tone="danger" title="Couldn't load">
+            <Banner tone="danger" offline title="Couldn't load">
               Check your signal; this page tries again when you come back to it.
             </Banner>
           ) : (
@@ -214,14 +231,14 @@ interface QueueFlowProps {
   catchId: string | null;
   filter: QueueFilter;
   form: Form;
-  notice: Notice | null;
+  notice: Outcome | null;
   expanded: boolean;
   onFilter: (filter: QueueFilter) => void;
   onOpen: (catchId: string) => void;
   onBackToQueue: () => void;
   onHome: () => void;
   onForm: (form: Form) => void;
-  onNotice: (notice: Notice | null) => void;
+  onNotice: (notice: Outcome | null) => void;
   onTab: (tab: MemberTab) => void;
 }
 
@@ -239,6 +256,9 @@ function QueueFlow(props: QueueFlowProps) {
   const items = queue?.lists[filter] ?? [];
   // On a wide window the opened catch, else the first in the filter, sits beside the list.
   const selectedId = catchId ?? (expanded ? (items[0]?.id ?? null) : null);
+  // "Approved" is about a catch that's done, so it goes over the list. Anything else goes with its
+  // catch, or here once that catch has left the list.
+  const done = props.notice && (props.notice.tone === "success" || props.notice.catchId !== selectedId) ? props.notice : null;
 
   useEffect(() => {
     if (queue) document.title = `Judge queue · ${queue.eventName} · Streiff Seas`;
@@ -269,7 +289,7 @@ function QueueFlow(props: QueueFlowProps) {
     );
 
   return (
-    <div className="screen tab-screen screen-wide">
+    <div className="screen tab-screen screen-wide page-bands">
       <NavBar title="Judge queue" backLabel="Judging" backName="Back to Judging" onBack={props.onHome} />
       <div className="screen-content judge-queue">
         <div className="judge-queue-head">
@@ -279,10 +299,12 @@ function QueueFlow(props: QueueFlowProps) {
           </p>
           {queue && queue.eventStatus !== "final" && <LiveBadge state={live.badge} />}
         </div>
-        {props.notice && !catchId && (
-          <Banner tone={props.notice.tone} title={props.notice.title}>
-            {props.notice.message}
-          </Banner>
+        {done && (
+          <InView key={`${done.catchId} ${done.title}`}>
+            <Banner tone={done.tone} title={done.title} quiet>
+              {done.message}
+            </Banner>
+          </InView>
         )}
         {queue && queue.role === null && (
           <Banner tone="neutral" title="You don't judge this tournament">
@@ -375,7 +397,7 @@ function useReview({ me, units, catchId, onNotice, onForm, onBackToQueue, expand
     onForm(null);
     const before = data;
     const after = await read();
-    onNotice(noticeFor(result, decision, before, after));
+    onNotice({ ...noticeFor(result, decision, before, after), catchId });
     // On a phone a decision that landed goes back to the queue, which says what was done.
     if ((result.kind === "saved" || result.kind === "already-saved") && !expanded) onBackToQueue();
   }
@@ -458,9 +480,67 @@ function readOnlyNotice(data: ReviewData): Notice | null {
   }
 }
 
+/** Brings what a decision came back with into view, if it isn't already, when it appears. */
+function InView({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    ref.current?.scrollIntoView({ block: "nearest" });
+    // With large text all of it may not fit; then the message, which comes first, matters most.
+    ref.current?.firstElementChild?.scrollIntoView({ block: "nearest" });
+  }, []);
+  return (
+    <div ref={ref} className="review-outcome">
+      {children}
+    </div>
+  );
+}
+
+/** What changed since the judge opened the catch (02b, 02c), and why it can't be decided (02e to 02h). When both say the same, only the first, which names the angler. */
+function ReviewNotices({ notice, readOnly }: { notice: Notice | null; readOnly: Notice | null }) {
+  const same = notice !== null && notice.title === readOnly?.title;
+  return (
+    <>
+      {notice && (
+        <InView key={notice.title}>
+          <Banner tone={notice.tone} title={notice.title} quiet>
+            {notice.message}
+          </Banner>
+        </InView>
+      )}
+      {readOnly && !same && (
+        <Banner tone={readOnly.tone} title={readOnly.title}>
+          {readOnly.message}
+        </Banner>
+      )}
+    </>
+  );
+}
+
+/** Retry takes Approve's place, and the focus Approve had, which would otherwise fall to the page. */
+function RetryApproval({ large, sending, onRetry }: { large?: boolean; sending: boolean; onRetry: () => void }) {
+  const ref = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (document.activeElement === null || document.activeElement === document.body) ref.current?.focus({ preventScroll: true });
+  }, []);
+  return (
+    <Button ref={ref} variant="primary" large={large} loading={sending} loadingLabel="Sending…" onClick={onRetry}>
+      Retry
+    </Button>
+  );
+}
+
+function ApprovalNotSent({ status }: { status: ReviewData["status"] }) {
+  return (
+    <Banner tone="danger" offline title="NOT SENT">
+      Your approval didn't reach the club. The catch is still {status} until Retry gets through.
+    </Banner>
+  );
+}
+
 // The phone page (JDG-02a to 02j): the review, its action bar, and the form it pushes or opens.
 function ReviewScreen(props: ReviewProps) {
   const review = useReview(props);
+  const compact = useBreakpoint() === "compact";
   const { data, phase } = review;
   const sending = phase.kind === "sending";
 
@@ -481,41 +561,37 @@ function ReviewScreen(props: ReviewProps) {
     );
   }
 
-  const notSent = phase.kind === "not-sent" && phase.decision.kind === "approve" ? phase.decision : null;
-  const readOnly = data ? readOnlyNotice(data) : null;
+  // A catch retracted meanwhile has no Retry, so what it says is why it can't be judged.
+  const notSent = data && canDecide(data.row) && phase.kind === "not-sent" && phase.decision.kind === "approve" ? phase.decision : null;
+  // On a phone the buttons are always on screen, so what came back goes at the top, by the photos.
+  // On a tablet they're at the end of the page, and it goes right above them.
+  const besideButtons = !compact && data !== null && canDecide(data.row);
+  const notice = props.notice?.catchId === props.catchId ? props.notice : null;
+  const notices = data && <ReviewNotices notice={notice} readOnly={readOnlyNotice(data)} />;
+  const outcome = data && notSent && (
+    <InView>
+      <ApprovalNotSent status={data.status} />
+      <LockedField label="Your decision" value={decisionText(notSent, data)} note="Locked until sent" />
+    </InView>
+  );
   return (
     <div className="screen">
       <NavBar title="Review catch" backLabel="Queue" backName="Back to Judge queue" onBack={props.onBackToQueue} />
       <div className="screen-content review-content">
         {review.failed && !data && (
-          <Banner tone="danger" title="Couldn't load this catch">
+          <Banner tone="danger" offline title="Couldn't load this catch">
             It may have been retracted, or your signal dropped. Go back to the queue and try again.
           </Banner>
         )}
         {!data && !review.failed && <p className="t-body t-secondary">Loading…</p>}
         {data && (
           <>
-            {notSent && (
-              <>
-                <Banner tone="danger" title="NOT SENT">
-                  Your approval didn't reach the club. The catch is still {data.status} until Retry gets through.
-                </Banner>
-                <LockedField label="Your decision" value={decisionText(notSent, data)} note="Locked until sent" />
-              </>
-            )}
-            {props.notice && (
-              <Banner tone={props.notice.tone} title={props.notice.title}>
-                {props.notice.message}
-              </Banner>
-            )}
-            {readOnly && (
-              <Banner tone={readOnly.tone} title={readOnly.title}>
-                {readOnly.message}
-              </Banner>
-            )}
+            {!besideButtons && outcome}
+            {!notSent && !besideButtons && notices}
             <p className="t-callout t-secondary review-meta">{reviewMeta(data)}</p>
             {data.row === "JDG-02d" && <DecisionSummary data={data} />}
             <ReviewBody data={data} headingId="review-history" />
+            {besideButtons && (outcome ?? notices)}
           </>
         )}
       </div>
@@ -523,9 +599,7 @@ function ReviewScreen(props: ReviewProps) {
         <ActionBar>
           {notSent ? (
             <>
-              <Button variant="primary" large loading={sending} loadingLabel="Sending…" onClick={() => void review.decide(notSent, true)}>
-                Retry
-              </Button>
+              <RetryApproval large sending={sending} onRetry={() => void review.decide(notSent, true)} />
               <Button variant="text" onClick={review.cancelNotSent}>
                 Cancel
               </Button>
@@ -583,14 +657,17 @@ function ReviewPane(props: ReviewProps) {
   const sending = phase.kind === "sending";
   if (review.failed && !data) {
     return (
-      <Banner tone="danger" title="Couldn't load this catch">
+      <Banner tone="danger" offline title="Couldn't load this catch">
         It may have been retracted, or your signal dropped.
       </Banner>
     );
   }
   if (!data) return <p className="t-body t-secondary">Loading…</p>;
-  const readOnly = readOnlyNotice(data);
   const notSent = phase.kind === "not-sent" && phase.decision.kind === "approve" ? phase.decision : null;
+  // What went wrong goes right above the buttons, which are far down the page from the title.
+  // "Approved" goes over the list (QueueFlow).
+  const besideButtons = canDecide(data.row);
+  const notice = props.notice?.catchId === props.catchId && props.notice.tone !== "success" ? props.notice : null;
   const position = props.queue ? props.queue.lists[props.filter].findIndex((item) => item.id === data.base.id) : -1;
   const total = props.queue?.lists[props.filter].length ?? 0;
   return (
@@ -605,61 +682,54 @@ function ReviewPane(props: ReviewProps) {
         </div>
         <CatchStatusChip status={data.status} />
       </div>
-      {props.notice && (
-        <Banner tone={props.notice.tone} title={props.notice.title}>
-          {props.notice.message}
-        </Banner>
-      )}
-      {readOnly && (
-        <Banner tone={readOnly.tone} title={readOnly.title}>
-          {readOnly.message}
-        </Banner>
-      )}
-      {notSent && (
-        <Banner tone="danger" title="NOT SENT">
-          Your approval didn't reach the club. The catch is still {data.status} until Retry gets through.
-        </Banner>
-      )}
+      {!besideButtons && <ReviewNotices notice={notice} readOnly={readOnlyNotice(data)} />}
       {data.row === "JDG-02d" && <DecisionSummary data={data} />}
       <ReviewBodyWithActions
         data={data}
         actions={
           canDecide(data.row) ? (
-            <div className="card card-sunken review-pane-actions">
+            <>
               {notSent ? (
-                <>
-                  <Button variant="text" onClick={review.cancelNotSent}>
-                    Cancel
-                  </Button>
-                  <Button variant="primary" loading={sending} loadingLabel="Sending…" onClick={() => void review.decide(notSent, true)}>
-                    Retry
-                  </Button>
-                </>
-              ) : data.status === "pending" ? (
-                <>
-                  <Button variant="secondary" icon="/icons/edit-link.svg" disabled={sending} onClick={() => props.onForm("correct")}>
-                    Correct species or {data.metric === "weight" ? "weight" : "length"}…
-                  </Button>
-                  <span className="review-pane-actions-end">
-                    <Button variant="secondary" disabled={sending} onClick={() => props.onForm("reject")}>
-                      Reject…
-                    </Button>
-                    <Button variant="primary" loading={sending} loadingLabel="Approving…" onClick={() => void review.decide({ kind: "approve" }, false)}>
-                      Approve
-                    </Button>
-                  </span>
-                </>
+                <InView>
+                  <ApprovalNotSent status={data.status} />
+                </InView>
               ) : (
-                <>
-                  <Button variant="secondary" onClick={() => props.onForm("correct")}>
-                    Correct…
-                  </Button>
-                  <Button variant="primary" onClick={() => props.onForm("rejudge")}>
-                    Change decision…
-                  </Button>
-                </>
+                <ReviewNotices notice={notice} readOnly={null} />
               )}
-            </div>
+              <div className="card card-sunken review-pane-actions">
+                {notSent ? (
+                  <span className="review-pane-actions-end">
+                    <Button variant="text" onClick={review.cancelNotSent}>
+                      Cancel
+                    </Button>
+                    <RetryApproval sending={sending} onRetry={() => void review.decide(notSent, true)} />
+                  </span>
+                ) : data.status === "pending" ? (
+                  <>
+                    <Button variant="secondary" icon="/icons/edit-link.svg" disabled={sending} onClick={() => props.onForm("correct")}>
+                      Correct species or {data.metric === "weight" ? "weight" : "length"}…
+                    </Button>
+                    <span className="review-pane-actions-end">
+                      <Button variant="secondary" disabled={sending} onClick={() => props.onForm("reject")}>
+                        Reject…
+                      </Button>
+                      <Button variant="primary" loading={sending} loadingLabel="Approving…" onClick={() => void review.decide({ kind: "approve" }, false)}>
+                        Approve
+                      </Button>
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <Button variant="secondary" onClick={() => props.onForm("correct")}>
+                      Correct…
+                    </Button>
+                    <Button variant="primary" onClick={() => props.onForm("rejudge")}>
+                      Change decision…
+                    </Button>
+                  </>
+                )}
+              </div>
+            </>
           ) : null
         }
       />
@@ -726,7 +796,7 @@ function FormFooter({ layout, children, onCancel, busy }: { layout: FormProps["l
 
 function NotSentBanner({ what }: { what: string }) {
   return (
-    <Banner tone="danger" title="NOT SENT">
+    <Banner tone="danger" offline title="NOT SENT">
       Your {what} didn't reach the club. Retry checks the catch first, so it is never decided twice.
     </Banner>
   );
@@ -761,7 +831,7 @@ function RejectForm({ data, phase, onSend, onCancel, layout }: FormProps) {
             </div>
             <div className="fact">
               <dt className="t-secondary">Received</dt>
-              <dd className="t-callout-strong">{formatClubTime(data.created)}</dd>
+              <dd className="t-callout-strong">{shownClubTime(data.created)}</dd>
             </div>
           </dl>
         )}
@@ -903,7 +973,7 @@ function RejudgeForm({ data, phase, onSend, onCancel, layout }: FormProps) {
               </div>
               <div className="fact">
                 <dt className="t-secondary">Decided</dt>
-                <dd className="t-callout-strong">{formatClubTime(data.decision.at)}</dd>
+                <dd className="t-callout-strong">{shownClubTime(data.decision.at)}</dd>
               </div>
             </>
           )}

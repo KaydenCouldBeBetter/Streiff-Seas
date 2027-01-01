@@ -23,7 +23,7 @@ import {
   type ManageData,
   type Person,
 } from "../lib/eventAdmin";
-import { formatClubTime } from "../lib/format";
+import { shownClubTime } from "../lib/format";
 import type { TournamentStatus } from "../lib/liveTournament";
 import { pb } from "../lib/pb";
 import { useLiveRef } from "../lib/useLiveRef";
@@ -164,7 +164,7 @@ export function EventForm({ editing, options, me, onBack, onSaved }: Props) {
       >
         {!phoneIsClubTime() && <Note>Your phone is on {phoneZoneName()}. Times here are Eastern.</Note>}
         {phase === "not-sent" && (
-          <Banner tone="danger" title="NOT SENT">
+          <Banner tone="danger" offline title="NOT SENT">
             The change didn't reach the club. Retry checks the tournament first, so it is never saved twice.
           </Banner>
         )}
@@ -192,7 +192,7 @@ export function EventForm({ editing, options, me, onBack, onSaved }: Props) {
           {can("startsAt") ? (
             <DateTimeField id="event-starts" label="Starts" help="Fishing counts from this time." error={errors.startsAt} value={form.startsAt} onValueChange={(value) => set("startsAt", value)} />
           ) : (
-            lock("startsAt", "Starts", form.startsAt ? formatClubTime(new Date(clubInputToIso(form.startsAt))) : "Not set")
+            lock("startsAt", "Starts", form.startsAt ? shownClubTime(new Date(clubInputToIso(form.startsAt))) : "Not set")
           )}
           {can("endsAt") && (status !== "live" || editing?.windowOpen) ? (
             <DateTimeField
@@ -207,13 +207,13 @@ export function EventForm({ editing, options, me, onBack, onSaved }: Props) {
           ) : (
             <LockedField
               label="Ends"
-              value={form.endsAt ? formatClubTime(new Date(clubInputToIso(form.endsAt))) : "Not set"}
+              value={form.endsAt ? shownClubTime(new Date(clubInputToIso(form.endsAt))) : "Not set"}
               note={status === "live" ? "Fishing has ended, so the end can't move now." : lockReason("endsAt", status === "new" ? "draft" : status)}
             />
           )}
           <LockedField
             label="Final deadline"
-            value={deadline ? formatClubTime(deadline) : "Set once saved"}
+            value={deadline ? shownClubTime(deadline) : "Set once saved"}
             note={`24 h after the end${editing && editing.deadlineExtMin > 0 ? `, plus the ${editing.deadlineExtMin / 60} h outage extension` : ", plus any outage extension"}`}
           />
         </section>
