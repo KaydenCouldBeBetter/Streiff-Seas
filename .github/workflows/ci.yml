@@ -1,0 +1,122 @@
+# Install as .github/workflows/ci.yml. The staging deploy looks for this filename.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Check
+    if: github.ref_type != 'tag'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Scan for secrets
+        shell: bash
+        run: |
+          scan_dir="$(mktemp -d)"
+          archive="$scan_dir/gitleaks.tar.gz"
+          curl --fail --silent --show-error --location --retry 3 \
+            https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz \
+            --output "$archive"
+          printf '%s  %s\n' 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb "$archive" | sha256sum -c -
+          tar -xzf "$archive" -C "$scan_dir" gitleaks
+          "$scan_dir/gitleaks" git --redact --no-banner --log-opts="$GITHUB_SHA" .
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libimage-exiftool-perl sqlite3 zstd
+          npm ci --ignore-scripts
+          scripts/fetch-pb.sh
+      - name: Check pull request
+        if: github.event_name == 'pull_request'
+        run: npm run check
+      - name: Check and package main
+        if: github.event_name == 'push'
+        run: scripts/make-bundle.sh
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: github.event_name == 'push'
+        with:
+          name: bundle-${{ github.sha }}
+          path: |
+            bundles/${{ github.sha }}/bundle.tar.gz
+            bundles/${{ github.sha }}/bundle.sha256
+          if-no-files-found: error
+          retention-days: 90
+
+  release:
+    name: Attach tested bundle
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: release-${{ github.ref }}
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Download and verify the main artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          commit="$(git rev-parse HEAD^{commit})"
+          if ! git merge-base --is-ancestor "$commit" refs/remotes/origin/main; then
+            echo "The tagged commit $commit is outside main." >&2
+            exit 1
+          fi
+          run_id="$(gh run list --workflow ci.yml --branch main --event push \
+            --commit "$commit" --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')"
+          if [[ -z "$run_id" ]]; then
+            echo "No successful main build for $commit." >&2
+            exit 1
+          fi
+          bundle_dir="$RUNNER_TEMP/release-bundle"
+          gh run download "$run_id" --name "bundle-$commit" --dir "$bundle_dir"
+          cd "$bundle_dir"
+          [[ "$(cat bundle.sha256)" =~ ^[0-9a-f]{64}\ \ bundle\.tar\.gz$ ]]
+          sha256sum --check --strict bundle.sha256
+          test "$(tar -xOzf bundle.tar.gz BUILD_INFO)" = "$commit"
+      - name: Attach the verified bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          tag="$GITHUB_REF_NAME"
+          bundle_dir="$RUNNER_TEMP/release-bundle"
+          files=(bundle.tar.gz bundle.sha256)
+          if ! release="$(gh release view --json assets -- "$tag")"; then
+            gh release create --verify-tag --generate-notes -- "$tag" \
+              "$bundle_dir/bundle.tar.gz" "$bundle_dir/bundle.sha256"
+            exit 0
+          fi
+          missing=()
+          for file in "${files[@]}"; do
+            if jq -e --arg name "$file" 'any(.assets[]; .name == $name)' <<< "$release" >/dev/null; then
+              existing_dir="$(mktemp -d)"
+              gh release download --pattern "$file" --dir "$existing_dir" -- "$tag"
+              cmp "$existing_dir/$file" "$bundle_dir/$file"
+            else
+              missing+=("$bundle_dir/$file")
+            fi
+          done
+          if (( ${#missing[@]} > 0 )); then
+            gh release upload -- "$tag" "${missing[@]}"
+          fi
